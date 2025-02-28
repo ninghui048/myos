@@ -1,0 +1,10 @@
+[asm编译指令]
+nasm -f bin boot.asm -o boot.bin
+[创建硬盘镜像]
+bximage -q -hd=16 -func=create -sectsize=512 -imgmode=flat master.img
+[将boot.bin 写入主引导扇区]
+dd if=boot.bin of=master.img bs=512 count=1 conv=notrunc
+[配置bochs]
+ata0-master: type=disk, path="master.img", mode=flat
+[启动bochs]
+bochs -q
