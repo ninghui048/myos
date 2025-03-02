@@ -1,0 +1,12 @@
+{
+    "files.associations": {
+        "stdio.h": "c",
+        "*.inc": "c",
+        "cassert": "c",
+        "io.h": "c",
+        "stdlib.h": "c",
+        "printk.h": "c",
+        "vector": "c",
+        "rtc.h": "c"
+    }
+}

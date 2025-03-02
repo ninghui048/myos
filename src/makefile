@@ -1,21 +1,133 @@
-boot.bin: boot.asm
-	nasm -f bin boot.asm -o boot.bin
-master.img:boot.bin
+BUILD:=../build
+SRC:=.
+# 内核入口地址
+ENTRYPOINT:=0x10000
+
+CFLAGS:= -m32 #32位程序
+CFLAGS+= -fno-builtin # 不需要gcc内置函数
+CFLAGS+= -fno-pic # 不需要位置无关的代码
+CFLAGS+= -fno-pie # 不需要位置无关的可执行程序
+CFLAGS+= -nostdlib # 不需要标准库
+CFLAGS+= -fno-stack-protector # 不需要栈保护
+CFLAGS:=$(strip ${CFLAGS})
+
+
+
+
+
+DEBUG:= -g
+INCLUDE:= -I$(SRC)/include
+
+# 编译boot和loader
+$(BUILD)/boot/%.bin: $(SRC)/boot/%.asm
+	$(shell mkdir -p $(dir $@))
+	nasm -f bin $< -o $@
+
+# 编译kernel,.o文件是可重定位文件，需要链接成可执行程序
+$(BUILD)/%.o: $(SRC)/%.asm
+	$(shell mkdir -p $(dir $@))
+	nasm -f elf32 $(DEBUG) $< -o $@
+
+
+# 编译kernel,.o文件是可重定位文件，需要链接成可执行程序
+$(BUILD)/%.o: $(SRC)/%.c
+	$(shell mkdir -p $(dir $@))
+	gcc $(CFLAGS) $(DEBUG) $(INCLUDE) -c $< -o $@
+
+
+
+
+
+
+# 链接时需要start.o main.o
+$(BUILD)/kernel.bin: \
+	$(BUILD)/kernel/start.o \
+	$(BUILD)/kernel/main.o  \
+	$(BUILD)/kernel/io.o    \
+	$(BUILD)/kernel/console.o    \
+	$(BUILD)/kernel/printk.o    \
+	$(BUILD)/kernel/assert.o    \
+	$(BUILD)/kernel/debug.o    \
+	$(BUILD)/kernel/global.o    \
+	$(BUILD)/kernel/task.o    \
+	$(BUILD)/kernel/schedule.o    \
+	$(BUILD)/kernel/interrupt.o    \
+	$(BUILD)/kernel/handler.o    \
+	$(BUILD)/kernel/clock.o    \
+	$(BUILD)/kernel/time.o    \
+	$(BUILD)/kernel/rtc.o    \
+	$(BUILD)/lib/vsprintf.o    \
+	$(BUILD)/lib/stdlib.o    \
+	$(BUILD)/lib/string.o  
+
+	$(shell mkdir -p $(dir $@))
+	ld -m elf_i386 -static $^ -o $@ -Ttext $(ENTRYPOINT)
+
+
+
+# loader加载内核更方便
+# 将.bss段写在文件中，
+# 避免在加载过程中动态解析
+$(BUILD)/system.bin:$(BUILD)/kernel.bin
+	objcopy -O binary $< $@
+
+# 生成kernel符号
+$(BUILD)/system.map:$(BUILD)/kernel.bin
+	nm $< | sort > $@
+
+
+# 写入硬盘
+$(BUILD)/master.img:$(BUILD)/boot/boot.bin \
+	$(BUILD)/boot/loader.bin \
+	$(BUILD)/system.bin \
+	$(BUILD)/system.map 
 ifeq ("$(wildcard master.img)","")
-	yes|bximage -q -mode=create -hd=16 -sectsize=512 -imgmode=flat master.img
+	yes|bximage -q -mode=create -hd=16 -sectsize=512 -imgmode=flat $@
 endif
-	dd if=boot.bin of=master.img bs=512 count=1 conv=notrunc
-
-.PHONY:
-
-
+	dd if=$(BUILD)/boot/boot.bin of=$@ bs=512 count=1 conv=notrunc
+	dd if=$(BUILD)/boot/loader.bin of=$@ bs=512 count=4 seek=2 conv=notrunc
+	dd if=$(BUILD)/system.bin of=$@ bs=512 count=200 seek=10 conv=notrunc
 
 
+.PHONY:test
+test:$(BUILD)/master.img
+
+
+# 清理文件
 .PHONY:clean
 clean:
 	rm -rf bx_enh_dbg.ini
-	rm -rf *.bin
+	rm -rf $(BUILD)
 	rm -rf *.img
+# 启动bochs
 .PHONY:bochs
-bochs:master.img
-	bochs -q
+bochs:$(BUILD)/master.img
+	bochs -q -f ../bochs/bochsrc
+
+.PHONY:bochsg
+bochsg:$(BUILD)/master.img
+	bochs-gdb -q -f ../bochs/bochsrc.gdb
+
+QEMU:= qemu-system-i386 \
+	-m 32M \
+	-boot c \
+	-drive file=$(BUILD)/master.img,if=ide,index=0,media=disk,format=raw \
+	-audiodev pa,id=hda \
+	-machine pcspk-audiodev=hda\
+	-rtc base=localtime
+
+
+.PHONY:qemu
+qemu:$(BUILD)/master.img
+	$(QEMU)
+
+.PHONY:qemug
+qemug:$(BUILD)/master.img
+	$(QEMU) -s -S
+
+# 转化为虚拟机可以运行的
+$(BUILD)/master.vmdk:$(BUILD)/master.img
+	qemu-img convert -O vmdk $< $@
+
+.PHONY:vmdk
+vmdk:$(BUILD)/master.vmdk

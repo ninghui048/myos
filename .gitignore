@@ -1,0 +1,12 @@
+*.ini
+*.img
+*.map
+*.o
+*.out 
+*.zst
+*.gz
+*.vmdk
+
+bochs/src
+bochs/pkg
+docs/*
