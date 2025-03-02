@@ -56,6 +56,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/clock.o    \
 	$(BUILD)/kernel/time.o    \
 	$(BUILD)/kernel/rtc.o    \
+	$(BUILD)/kernel/memory.o    \
 	$(BUILD)/lib/vsprintf.o    \
 	$(BUILD)/lib/stdlib.o    \
 	$(BUILD)/lib/string.o  
@@ -81,12 +82,19 @@ $(BUILD)/master.img:$(BUILD)/boot/boot.bin \
 	$(BUILD)/boot/loader.bin \
 	$(BUILD)/system.bin \
 	$(BUILD)/system.map 
-ifeq ("$(wildcard master.img)","")
+
 	yes|bximage -q -mode=create -hd=16 -sectsize=512 -imgmode=flat $@
-endif
+# 将boot.bin 写入主引导扇区
 	dd if=$(BUILD)/boot/boot.bin of=$@ bs=512 count=1 conv=notrunc
+# 将loader.bin 写入硬盘
 	dd if=$(BUILD)/boot/loader.bin of=$@ bs=512 count=4 seek=2 conv=notrunc
+# 测试 system.bin 小于100k,否则修改下面的count
+	test -n "$$(find $(BUILD)/system.bin -size -100k)"
+# 将system.bin 写入硬盘
 	dd if=$(BUILD)/system.bin of=$@ bs=512 count=200 seek=10 conv=notrunc
+
+
+image: $(BUILD)/master.img
 
 
 .PHONY:test

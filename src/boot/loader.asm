@@ -30,7 +30,7 @@ detect_memory:
     ;没有出错
 
     add di,cx;让缓存指针指到下一个内存位置
-    inc word [ards_count];count+1
+    inc dword [ards_count];count+1
 
     cmp ebx,0; ebx==0说明检测结束
     jnz .next;不为零继续检测
@@ -114,6 +114,10 @@ protect_mode:
     mov bl ,200;读取扇区数量
     call read_disk
     
+    ;跳入内核之前为了更好的兼容GRUB,方便后面GRUB引导
+    mov eax,0x20220205;内核魔术
+    mov ebx,ards_count;ards数量指针
+
     jmp dword code_selector:0x10000
 
     ud2;表示出错
@@ -223,5 +227,5 @@ gdt_data:
 gdt_end:
 
 ards_count:
-    dw 0
+    dd 0
 ards_buffer:

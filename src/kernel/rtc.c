@@ -39,7 +39,7 @@ void cmos_write(u8 addr,u8 value)
 // 设置 secs 秒后发生实时时钟中断
 void set_alarm(u32 secs)
 {
-    // LOGK("beeping after %d seconds\n", secs);
+    LOGK("beeping after %d seconds\n", secs);
 
     tm time;
     time_read(&time);
@@ -74,12 +74,12 @@ void set_alarm(u32 secs)
     cmos_write(CMOS_MINUTE, bin_to_bcd(time.tm_min));
     cmos_write(CMOS_SECOND, bin_to_bcd(time.tm_sec));
 
-    // cmos_write(CMOS_B, 0b00100010); // 打开闹钟中断
-    // cmos_read(CMOS_C);              // 读 C 寄存器，以允许 CMOS 中断
+    cmos_write(CMOS_B, 0b00100010); // 打开闹钟中断
+    cmos_read(CMOS_C);              // 读 C 寄存器，以允许 CMOS 中断
 }
 
 
-static u32 volatile counter = 0;
+extern void start_beep();
 
 //实时时钟中断处理函数
 void rtc_handler(int vector)
@@ -91,33 +91,24 @@ void rtc_handler(int vector)
     send_eoi(vector);
 
     //读cmos寄存器C，允许cmos继续产生中断
-    cmos_read(CMOS_C);
-
-    set_alarm(1);
-
-    LOGK("rtc handler %d...\n",counter++);
+    // cmos_read(CMOS_C);
+    start_beep();
 }
 
 
 
 void rtc_init()
 {
-    u8 prev;
-
     // cmos_write(CMOS_B,0b01000010);//打开周期中断
-    cmos_write(CMOS_B,0b00100010);//打开闹钟中断
-    cmos_read(CMOS_C);//读C寄存器，以允许cmos中断
-
-    
-    set_alarm(2);
+    // cmos_write(CMOS_B,0b00100010);//打开闹钟中断
+    // cmos_read(CMOS_C);//读C寄存器，以允许cmos中断
+    // set_alarm(2);
 
     //设置中断频率
-    outb(CMOS_A,(inb(CMOS_A)&0xf)|0b1110);//250ms
-    // hang();
+    // outb(CMOS_A,(inb(CMOS_A)&0xf)|0b1110);//250ms
+
     set_interrupt_handler(IRQ_RTC,rtc_handler);
-    //RTC打开
-    set_interrupt_mask(IRQ_RTC,true);
-    //再将级联的打开
-    set_interrupt_mask(IRQ_CASCADE,true);
+    set_interrupt_mask(IRQ_RTC,true);    //RTC打开
+    set_interrupt_mask(IRQ_CASCADE,true);//再将级联的打开
 
 }
