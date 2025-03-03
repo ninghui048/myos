@@ -207,13 +207,15 @@ static void entry_init(page_entry_t*entry,u32 index)
 void mapping_init()
 {
     //pde 页目录表，初始化页目录表为空
-    //页目录地址
+    //页目录地址 0x1000
     page_entry_t *pde = (page_entry_t*)KERNEL_PAGE_DIR;
     memset(pde,0,PAGE_SIZE);
 
     idx_t index = 0;
     for(idx_t didx = 0;didx < (sizeof(KERNEL_PAGE_TABLE)/4);didx++)
     {   
+        //2000 / 3000
+        //pte=0x2000 --> pde[0]-> 00002  pde[1]-> 00003
         page_entry_t *pte = (page_entry_t *)KERNEL_PAGE_TABLE[didx];
         memset(pte,0,PAGE_SIZE);
         page_entry_t *dentry = &pde[didx];
@@ -223,7 +225,7 @@ void mapping_init()
             //第0页不映射，为造成空指针访问，缺页异常，便于排错
             if(index == 0)
                 continue;
-
+            //pte = 0x2000 --> pte[i] = i 
             page_entry_t * tentry = &pte[tidx];
             entry_init(tentry,index);
             memory_map[index]=1; //设置物理内存数组，该页被占用
@@ -231,6 +233,7 @@ void mapping_init()
 
     }
     //最后一页指向自己
+    //pde=1000 + 0x3ff * 4 = 0x1ffc  ped[1023]-> 00001 067
     page_entry_t *entry = &pde[1023];
     entry_init(entry,IDX(KERNEL_PAGE_DIR));
     
@@ -243,14 +246,20 @@ void mapping_init()
 //获取页目录
 static page_entry_t * get_pde()
 {   
-    //fffff 000
+    //1111 1111 11_11 1111 1111  000
     return (page_entry_t *)(0xfffff000);
 }
 //获取页表
 static page_entry_t*get_pte(u32 vaddr)
 {
+    //vaddr   0b0100_0000/0x00000  --> 0x010 &0x3ff --> 0x010--> 0000 0001 0000 0000 0000 0000
+    //0x00010000 | 0xffc00000 --> 0xffc10000
+     
     // ff 1100 0 0 0 0 0
     // DIDX(vaddr)获取了页目录索引 高10，左移12为   22位页内地址？
+    //         0x0001 0000 0000 0000 0000
+    //0xffc        0    0    0    0    0  
+    //0xffc10000 
     return (page_entry_t*)(0xffc00000|(DIDX(vaddr)<<12));
 }
 
@@ -268,22 +277,48 @@ void memory_test()
     // 通过映射将虚拟地址映射到任意物理地址
     BMB;
 
-    //将20M 0x1400000 内存映射到64M 0X4000000的位置
+    //将20M 0x14 00000 -> 0001 0100 0 0 0 0 0
+    //内存映射到64M 0X40 00000 -> 0100 0 0 0 0 0 0 0
 
-    //还需要一个页表0x900000
-
+    //还需要一个页表0x900000 -> 1001 0 0 0 0 0
+    //页目录0x010 页表0x000 页内偏移0x000
+    //虚拟地址0x4000 000  -->  0000   0100  00 00   0000   0000   / 000
+    //            
     u32 vaddr = 0x4000000;//线性地址几乎可以是任意的
-
+    
+    
+    //0x01400000 = 0 0001 01 00 0000 0000  0 0 0
     u32 paddr = 0x1400000;//物理地址必须要确定存在
-    u32 table = 0x900000; //页表必须是物理地址
+    u32 table = 0x900000; //页表必须是物理地址       页表基地址
 
-    page_entry_t * pde = get_pde();
-    page_entry_t * dentry = &pde[DIDX(vaddr)];
-    entry_init(dentry,IDX(table));
+    //0xfffff000 --> 0xfffff ->    1111 1111 11_11 1111 1111
 
-    page_entry_t * pte = get_pte(vaddr);
+
+    page_entry_t * pde = get_pde();//0xfffff000 页目录基址
+    //pde[0xfffff000 + 0x10] -->  00900
+    page_entry_t * dentry = &pde[DIDX(vaddr)];// DIDX(vaddr)获取高10位地址也就是页目录号
+    
+    //将页目录号指向的地址设置为 获得高20位 页目录 + 页号，这里是线性地址
+    entry_init(dentry,IDX(table));//table >> 12  获得高20位 页目录 + 页号
+    //  900   1001 0000 0000  
+
+
+    //获取页表基址 
+    page_entry_t * pte = get_pte(vaddr);//0xffc10000 
+    //
+    //pte[0xffc10000  + 0] --> 1400
     page_entry_t * tentry = &pte[TIDX(vaddr )];
     entry_init(tentry,IDX(paddr));
+    /*
+    页目录表的页表项存储的是  页目录基址 + 页号 + 12位标记位
+    
+    页目录表[X] = 页表的地址
+    
+    页表实际存储的是 
+
+    页表[X] = 1400
+    
+    */
 
     
     BMB;
