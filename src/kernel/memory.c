@@ -138,18 +138,92 @@ static void put_page(u32 addr)
     LOGK("PUT page 0x%p\n",addr);
 }
 
-void memory_test()
+// void memory_test()
+// {
+//     u32 pages[10];
+//     for (size_t i = 0; i < 10; ++i)
+//     {
+//         pages[i] = get_pages();
+//     }
+//     for (size_t i = 0; i < 10; ++i)
+//     {
+//         put_page(pages[i]);
+//     }
+// }
+//得到cr3寄存器
+u32 inline get_cr3()
 {
-    u32 pages[10];
-    for (size_t i = 0; i < 10; ++i)
-    {
-        pages[i] = get_pages();
-    }
-    for (size_t i = 0; i < 10; ++i)
-    {
-        put_page(pages[i]);
-    }
-    
-    
+    //直接将moveax,cr3返回值在eax中
+    asm volatile("movl %cr3,%eax\n");
+}
+//设置cr3寄存器，参数是页目录的地址
+void inline set_cr3(u32 pde)
+{
+    ASSERT_PAGE(pde);
+    asm volatile("movl %%eax,%%cr3\n"::"a"(pde));
 }
 
+//将cr0寄存器最高位 PE置为1，启用分页基址
+static inline void enable_page()
+{
+    //0x80000000
+    asm volatile(
+        "movl %cr0,%eax\n"
+        "orl $0x80000000,%eax\n"
+        "movl %eax,%cr0\n"
+    );
+}
+
+//初始化页表项
+//页表指针，页内偏移
+static void entry_init(page_entry_t*entry,u32 index)
+{
+    *(u32*)entry = 0;
+    entry->present = 1;
+    entry->write = 1;
+    entry->user = 1;
+    entry->index = index;
+    // 1110  0000 0000 201位
+    // 0000 0000 0010 0000 0001    0000 0000 0111
+    //高20位表示页内地址 = 基址 + 页号  低12位表示 当前页表项信息
+}
+
+//内核页目录
+#define KERNEL_PAGE_DIR 0X200000
+
+//内核页表
+#define KERNEL_PAGE_ENTRY 0x201000
+
+
+//线性地址 = 逻辑地址 = 虚拟地址
+void mapping_init()
+{
+    //pde 页目录表，初始化页目录表为空
+    //页目录地址
+    page_entry_t *pde = (page_entry_t*)KERNEL_PAGE_DIR;
+    memset(pde,0,PAGE_SIZE);
+
+    //将页目录表的第0页设置为 页表KERNEL_PAGE_ENTRY
+    //一个页表项占用4B，页目录的0号位保存页表的地址
+    entry_init(&pde[0],IDX(KERNEL_PAGE_ENTRY));//00201007 0000
+    //1110000
+    //初始页表为空
+    page_entry_t *pte = (page_entry_t*)KERNEL_PAGE_ENTRY;
+    memset(pte,0,PAGE_SIZE);
+
+    //初始化1024个页
+    page_entry_t *entry;
+    for (size_t tidx = 0; tidx < 1024; ++tidx)
+    {
+        entry = &pte[tidx];//页表起始地址
+        entry_init(entry,tidx);
+        memory_map[tidx]=1; //设置物理内存数组，该页被占用
+    }
+    BMB;
+    //设置cr3寄存器 ， cr3寄存器保存页目录地址
+    set_cr3((u32)pde);
+    BMB;
+    //分页有效
+    enable_page();
+    
+}

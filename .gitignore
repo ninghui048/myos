@@ -6,6 +6,7 @@
 *.zst
 *.gz
 *.vmdk
+*.bin
 
 bochs/src
 bochs/pkg
