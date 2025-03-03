@@ -10,11 +10,22 @@
 #define ZONE_VALID 1    //ards可用内存区域
 #define ZONE_RESERVED 1 //ards不可用区域
 //12位 4K
-#define IDX(addr) ((u32)addr>>12) //获取addr的页索引
-#define PAGE(idx) ((u32)idx<<12)  //获取页索引 idx对应的也开始的位置
+#define IDX(addr) ((u32)addr>>12)          //获取addr的页索引
+#define DIDX(addr) (((u32)addr>>22)& 0x3ff) //获取addr的页目录索引
+#define TIDX(addr) (((u32)addr>>12)& 0x3ff) //获取addr的页表索引
+#define PAGE(idx) ((u32)idx<<12)           //获取页索引 idx对应的也开始的位置
 #define ASSERT_PAGE(addr) assert((addr & 0xfff)==0)
  
+//内核页目录索引
+#define KERNEL_PAGE_DIR 0x1000
 
+//内核页表索引
+static u32 KERNEL_PAGE_TABLE[]={
+    0x2000,
+    0x3000,
+};
+//内核内存大小1M * 4 * 2 = 8M
+#define KERNEL_MEMORY_SIZE (0x100000 * sizeof(KERNEL_PAGE_TABLE))
 
 typedef struct ards_t
 {
@@ -66,6 +77,14 @@ void memory_init(u32 magic,u32 addr)
 
     LOGK("Total pages %d\n",total_pages);
     LOGK("Free pages %d\n",free_pages);
+
+    if (memory_size <KERNEL_MEMORY_SIZE)
+    {
+        panic("System memory is %dM too small,at least %dM needed\n",
+            memory_size/MEMORY_BASE,KERNEL_MEMORY_SIZE/MEMORY_BASE
+        );
+    }
+    
 }
 
 
@@ -138,33 +157,22 @@ static void put_page(u32 addr)
     LOGK("PUT page 0x%p\n",addr);
 }
 
-// void memory_test()
-// {
-//     u32 pages[10];
-//     for (size_t i = 0; i < 10; ++i)
-//     {
-//         pages[i] = get_pages();
-//     }
-//     for (size_t i = 0; i < 10; ++i)
-//     {
-//         put_page(pages[i]);
-//     }
-// }
+
 //得到cr3寄存器
-u32 inline get_cr3()
+u32 _inline get_cr3()
 {
     //直接将moveax,cr3返回值在eax中
     asm volatile("movl %cr3,%eax\n");
 }
 //设置cr3寄存器，参数是页目录的地址
-void inline set_cr3(u32 pde)
+void set_cr3(u32 pde)
 {
     ASSERT_PAGE(pde);
     asm volatile("movl %%eax,%%cr3\n"::"a"(pde));
 }
 
 //将cr0寄存器最高位 PE置为1，启用分页基址
-static inline void enable_page()
+static _inline void enable_page()
 {
     //0x80000000
     asm volatile(
@@ -188,11 +196,11 @@ static void entry_init(page_entry_t*entry,u32 index)
     //高20位表示页内地址 = 基址 + 页号  低12位表示 当前页表项信息
 }
 
-//内核页目录
-#define KERNEL_PAGE_DIR 0X200000
+// //内核页目录
+// #define KERNEL_PAGE_DIR 0X200000
 
-//内核页表
-#define KERNEL_PAGE_ENTRY 0x201000
+// //内核页表
+// #define KERNEL_PAGE_ENTRY 0x201000
 
 
 //线性地址 = 逻辑地址 = 虚拟地址
@@ -203,27 +211,91 @@ void mapping_init()
     page_entry_t *pde = (page_entry_t*)KERNEL_PAGE_DIR;
     memset(pde,0,PAGE_SIZE);
 
-    //将页目录表的第0页设置为 页表KERNEL_PAGE_ENTRY
-    //一个页表项占用4B，页目录的0号位保存页表的地址
-    entry_init(&pde[0],IDX(KERNEL_PAGE_ENTRY));//00201007 0000
-    //1110000
-    //初始页表为空
-    page_entry_t *pte = (page_entry_t*)KERNEL_PAGE_ENTRY;
-    memset(pte,0,PAGE_SIZE);
+    idx_t index = 0;
+    for(idx_t didx = 0;didx < (sizeof(KERNEL_PAGE_TABLE)/4);didx++)
+    {   
+        page_entry_t *pte = (page_entry_t *)KERNEL_PAGE_TABLE[didx];
+        memset(pte,0,PAGE_SIZE);
+        page_entry_t *dentry = &pde[didx];
+        entry_init(dentry,IDX((u32)pte));
+        for(size_t tidx=0;tidx<1024;tidx++,index++)
+        {
+            //第0页不映射，为造成空指针访问，缺页异常，便于排错
+            if(index == 0)
+                continue;
 
-    //初始化1024个页
-    page_entry_t *entry;
-    for (size_t tidx = 0; tidx < 1024; ++tidx)
-    {
-        entry = &pte[tidx];//页表起始地址
-        entry_init(entry,tidx);
-        memory_map[tidx]=1; //设置物理内存数组，该页被占用
+            page_entry_t * tentry = &pte[tidx];
+            entry_init(tentry,index);
+            memory_map[index]=1; //设置物理内存数组，该页被占用
+        }
+
     }
-    BMB;
+    //最后一页指向自己
+    page_entry_t *entry = &pde[1023];
+    entry_init(entry,IDX(KERNEL_PAGE_DIR));
+    
     //设置cr3寄存器 ， cr3寄存器保存页目录地址
     set_cr3((u32)pde);
     BMB;
     //分页有效
     enable_page();
+}
+//获取页目录
+static page_entry_t * get_pde()
+{   
+    //fffff 000
+    return (page_entry_t *)(0xfffff000);
+}
+//获取页表
+static page_entry_t*get_pte(u32 vaddr)
+{
+    // ff 1100 0 0 0 0 0
+    // DIDX(vaddr)获取了页目录索引 高10，左移12为   22位页内地址？
+    return (page_entry_t*)(0xffc00000|(DIDX(vaddr)<<12));
+}
+
+static void flush_tlb(u32 vaddr)
+{
+    asm volatile(
+        "invlpg (%0)"::"r"(vaddr)
+        :"memory"
+    );
+}
+
+void memory_test()
+{
+
+    // 通过映射将虚拟地址映射到任意物理地址
+    BMB;
+
+    //将20M 0x1400000 内存映射到64M 0X4000000的位置
+
+    //还需要一个页表0x900000
+
+    u32 vaddr = 0x4000000;//线性地址几乎可以是任意的
+
+    u32 paddr = 0x1400000;//物理地址必须要确定存在
+    u32 table = 0x900000; //页表必须是物理地址
+
+    page_entry_t * pde = get_pde();
+    page_entry_t * dentry = &pde[DIDX(vaddr)];
+    entry_init(dentry,IDX(table));
+
+    page_entry_t * pte = get_pte(vaddr);
+    page_entry_t * tentry = &pte[TIDX(vaddr )];
+    entry_init(tentry,IDX(paddr));
+
     
+    BMB;
+    char *ptr = (char *)(0x4000000);
+    ptr[0] = 'a';
+
+    BMB;
+    
+    entry_init(tentry,IDX(0X1500000));
+    flush_tlb(vaddr);
+
+    BMB;
+    ptr[2] = 'b';
+    BMB;
 }
