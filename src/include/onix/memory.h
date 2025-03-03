@@ -22,9 +22,14 @@ typedef struct page_entry_t
     u8 readonly : 1; // 只读内存页，与 CPU 无关
     u32 index : 20;  // 页索引
 } _packed page_entry_t;
-
+//得到cr3寄存器
 u32 get_cr3();
+//设置cr3寄存器
 void set_cr3(u32 pde);
+// 分配 count 个连续的内核页
+u32 alloc_kpage(u32 count);
 
+// 释放 count 个连续的内核页
+void free_kpage(u32 vaddr, u32 count);
 
 #endif

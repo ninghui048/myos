@@ -11,6 +11,7 @@ extern void hang();
 extern void gdt_init();
 extern void set_alarm();
 
+extern void memory_test();
 extern void bitmap_tests();
 
 
@@ -22,8 +23,8 @@ void kernel_init()
     // clock_init();
     // time_init();
     // rtc_init();
-
-    bitmap_tests();
+    memory_test();
+    // bitmap_tests();
     //task_init
 
     // asm volatile("sti");

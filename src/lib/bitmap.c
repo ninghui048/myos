@@ -126,26 +126,26 @@ int bitmap_scan(bitmap_t *map, u32 count)
 }
 
 
-#include<onix/debug.h>
+// #include<onix/debug.h>
 
-#define LOGK(fmt,args...) DEBUGK(fmt,##args)
+// #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
-#define LEN 2
-u8 buf[LEN];
-bitmap_t map;
+// #define LEN 2
+// u8 buf[LEN];
+// bitmap_t map;
 
-void bitmap_tests()
-{
-    bitmap_init(&map,buf,LEN,0);
-    for (size_t i = 0; i < 33; i++)
-    {
-        idx_t idx = bitmap_scan(&map,1);
-        if(idx == EOF)
-        {
-            LOGK("TEST FINISH\n");
-            break;
-        }
-        LOGK("%d\n",idx);
-    }
+// void bitmap_tests()
+// {
+//     bitmap_init(&map,buf,LEN,0);
+//     for (size_t i = 0; i < 33; i++)
+//     {
+//         idx_t idx = bitmap_scan(&map,1);
+//         if(idx == EOF)
+//         {
+//             LOGK("TEST FINISH\n");
+//             break;
+//         }
+//         LOGK("%d\n",idx);
+//     }
     
-}
+// }
