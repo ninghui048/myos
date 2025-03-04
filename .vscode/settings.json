@@ -14,6 +14,8 @@
         "format": "c",
         "stop_token": "c",
         "tuple": "c",
-        "mutex.h": "c"
+        "mutex.h": "c",
+        "assert.h": "c",
+        "charconv": "c"
     }
 }
