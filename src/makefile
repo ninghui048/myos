@@ -62,6 +62,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/lib/bitmap.o    \
 	$(BUILD)/lib/stdlib.o    \
 	$(BUILD)/lib/string.o   \
+	$(BUILD)/lib/list.o   \
 	$(BUILD)/lib/syscall.o  
 
 	$(shell mkdir -p $(dir $@))
