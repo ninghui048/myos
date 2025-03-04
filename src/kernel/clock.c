@@ -66,7 +66,7 @@ void clock_handler(int vector)
     task->ticks--;//时间片--
     if(!task->ticks)
     {
-        task->ticks = task->priority;
+       
         schedule();
     }
 

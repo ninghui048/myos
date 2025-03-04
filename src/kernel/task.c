@@ -77,6 +77,11 @@ void schedule()
     {
         current->state = TASK_READY;
     }
+
+    if(!current->ticks)
+    {
+        current->ticks = current->priority;
+    }
     //下一任务修改位运行态
     next->state = TASK_RUNNING;
     if(next==current)
