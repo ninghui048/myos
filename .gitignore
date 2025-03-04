@@ -7,7 +7,9 @@
 *.gz
 *.vmdk
 *.bin
+*.log
 
+build
 bochs/src
 bochs/pkg
 docs/*
