@@ -9,7 +9,7 @@ extern void time_init();
 extern void rtc_init();
 extern void task_init();
 extern void hang();
-
+extern void syscall_init();
 // extern void gdt_init();
 // extern void set_alarm();
 // extern void memory_test();
@@ -34,7 +34,9 @@ void kernel_init()
 
     //栈顶在0x10000
     task_init();
-    set_interrupt_state(true);
+
+    syscall_init();
+    // set_interrupt_state(true);
    
     
 }
