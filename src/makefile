@@ -51,6 +51,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/global.o    \
 	$(BUILD)/kernel/thread.o    \
 	$(BUILD)/kernel/task.o    \
+	$(BUILD)/kernel/mutex.o    \
 	$(BUILD)/kernel/schedule.o    \
 	$(BUILD)/kernel/interrupt.o    \
 	$(BUILD)/kernel/handler.o    \

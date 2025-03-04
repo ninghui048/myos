@@ -71,7 +71,7 @@ static task_t *task_search(task_state_t state)
     return task;
     
 }
-
+//进行任务调度
 void task_yield()
 {
     schedule();
