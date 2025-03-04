@@ -6,6 +6,7 @@
 #include<onix/interrupt.h>
 #include<onix/string.h>
 #include<onix/bitmap.h>
+#include<onix/syscall.h>
 //内核虚拟内存位图地址
 extern bitmap_t kernel_map;
 extern void task_switch(task_t *next);
@@ -55,6 +56,11 @@ static task_t *task_search(task_state_t state)
     
 }
 
+void task_yield()
+{
+    schedule();
+}
+
 //把PCB放在内核栈的开头
 task_t * running_task()
 {
@@ -66,6 +72,7 @@ task_t * running_task()
 
 void schedule()
 {
+    assert(!get_interrupt_state());//不可中断
     task_t *current = running_task();
     //找到就绪进程
     task_t *next = task_search(TASK_READY);
@@ -138,6 +145,7 @@ u32 thread_a()
     while (true)
     {
         printk("A");
+        yield();
     }
 }
 u32 thread_b()
@@ -146,6 +154,7 @@ u32 thread_b()
     while (true)
     {
         printk("B");
+        yield();
     }
 }
 
@@ -155,6 +164,7 @@ u32 thread_c()
     while (true)
     {
         printk("C");
+        yield();
     }
 }
 

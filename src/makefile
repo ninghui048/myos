@@ -61,7 +61,8 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/lib/vsprintf.o    \
 	$(BUILD)/lib/bitmap.o    \
 	$(BUILD)/lib/stdlib.o    \
-	$(BUILD)/lib/string.o  
+	$(BUILD)/lib/string.o   \
+	$(BUILD)/lib/syscall.o  
 
 	$(shell mkdir -p $(dir $@))
 	ld -m elf_i386 -static $^ -o $@ -Ttext $(ENTRYPOINT)
