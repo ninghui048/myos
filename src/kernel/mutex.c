@@ -59,3 +59,45 @@ void mutex_unlock(mutex_t*mutex)
     set_interrupt_state(intr);
 
 }
+
+
+//自旋锁初始化,互斥信号量实现自旋锁
+void spin_init(spinlock_t *lock)
+{
+    lock->holder = NULL;
+    lock->repeat = 0;
+    mutex_init(&lock->mutex);
+}
+
+//尝试持有锁
+void spin_lock(spinlock_t *lock)
+{
+    task_t * current = running_task();
+    if(lock->holder != current)
+    {
+        mutex_lock(&lock->mutex);
+        lock->holder = current;
+        assert(lock->repeat==0);
+        lock->repeat = 1;
+    }
+    else{
+        lock->repeat++;
+    }
+}
+
+//释放锁
+void spin_unlock(spinlock_t *lock)
+{
+    task_t * current = running_task();
+    assert(lock->holder == current);
+    if(lock->repeat>1)
+    {
+        lock->repeat --;
+        return;
+    }
+   assert(lock->repeat ==1);
+
+   lock->holder = NULL;
+   lock->repeat = 0;
+   mutex_unlock(&lock->mutex);
+}
