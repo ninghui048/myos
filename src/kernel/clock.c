@@ -22,8 +22,9 @@
 
 
 
-//时间片计数器
+//全局时间片数量
 u32 volatile jiffies = 0;
+//一个时间片的毫秒值
 u32 jiffy = JIFFY;
 
 
@@ -49,13 +50,15 @@ void stop_beep()
     }
 }
 
+extern void task_wakeup();
 
 //中断门，自动关中断
 void clock_handler(int vector)
 {
     assert(vector==0x20);
-    send_eoi(vector);
-    stop_beep();
+    send_eoi(vector);  //发送中断处理结束
+    stop_beep();  //检测并停止蜂鸣器
+    task_wakeup();//唤醒睡眠结束的任务
 
     jiffies++;
     //创建PCB

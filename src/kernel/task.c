@@ -8,16 +8,22 @@
 #include<onix/bitmap.h>
 #include<onix/syscall.h>
 #include<onix/list.h>
+
+//任务数量
+#define NR_TASKS 64
+extern u32 volatile jiffies;
+extern u32 jiffy;
+
 //内核虚拟内存位图地址
 extern bitmap_t kernel_map;
 extern void task_switch(task_t *next);
 
-//任务数量
-#define NR_TASKS 64
-
 static task_t *task_table[NR_TASKS];//任务表
 static list_t block_list;           //阻塞队列
-static task_t *idle_task;
+static list_t sleep_list;           //睡眠队列
+
+
+static task_t *idle_task;           //闲逛任务
 
 //从task_table里获得一个空闲的任务
 static task_t * get_free_task()
@@ -106,6 +112,66 @@ void task_unblock(task_t * task)
     task->state = TASK_READY;
 }
 
+void task_sleep(u32 ms)
+{
+    assert(!get_interrupt_state());//不可中断
+
+    u32 ticks = ms / jiffy;     //需要睡眠的时间片数量
+    ticks = ticks >0 ? ticks :1;//至少休眠1一个时间片
+
+    //记录全局时间片，在那个时刻需要唤醒任务
+    task_t *current = running_task();
+    current->ticks = jiffies + ticks;
+
+    //从睡眠链表找到比道歉任务唤醒时间点更晚的任务,进行插入排序
+    list_t * list = &sleep_list;
+    list_node_t *anchor = &list->tail;
+
+    for(list_node_t*ptr = list->head.next;ptr!=&list->tail;ptr=ptr->next)
+    {
+        task_t * task = element_entry(task_t,node,ptr);
+        if(task->ticks>current->ticks)
+        {
+            anchor = ptr;
+            break;
+        }
+    }
+    //没有被阻塞才可以睡眠
+    assert(current->node.next == NULL);
+    assert(current->node.prev == NULL);
+    //插入链表
+    list_insert_before(anchor,&current->node);
+    //阻塞状态是睡眠
+    current->state = TASK_SLEEPING;
+    //调度其他任务
+    schedule();
+}
+
+void task_wakeup()
+{
+    assert(!get_interrupt_state());//不可中断
+
+    //从睡眠链表中找到ticks小于等于jiffies的任务，恢复执行
+    list_t *list = &sleep_list;
+    for (list_node_t *ptr = list->head.next; ptr != &list->tail; )
+    {
+        task_t *task = element_entry(task_t,node,ptr);
+        if (task->ticks > jiffies)
+        {
+            break;
+        }
+        //unblock会将指针清空，在unblock之前执行
+        ptr = ptr->next;
+
+        task->ticks = 0;
+        task_unblock(task);
+    }
+
+}
+
+
+
+
 
 
 //把PCB放在内核栈的开头
@@ -188,15 +254,17 @@ static void task_setup()
 
 extern void idle_thread();
 extern void init_thread();
-
+extern void test_thread();
 
 void task_init()
 {
     list_init(&block_list);
+    list_init(&sleep_list);
     task_setup();
  
     idle_task = task_create(idle_thread,"idle",1,KERNEL_USER);
     task_create(init_thread,"init",5,NORMAL_USER);
+    task_create(test_thread,"test",5,KERNEL_USER);
 }
 
 // #define PAGE_SIZE 0x1000
