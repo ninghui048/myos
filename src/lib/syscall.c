@@ -3,9 +3,9 @@
 
 static _inline u32 _syscall0(u32 nr)
 {
-    u32 __ret;
-    asm volatile("int $0x80":"=a" (__ret):"a" (nr));
-    return __ret;
+    u32 _ret;
+    asm volatile("int $0x80":"=a" (_ret):"a" (nr));
+    return _ret;
 }
 
 

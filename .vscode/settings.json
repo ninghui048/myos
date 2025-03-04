@@ -11,6 +11,8 @@
         "memory.h": "c",
         "bitset": "c",
         "algorithm": "c",
-        "format": "c"
+        "format": "c",
+        "stop_token": "c",
+        "tuple": "c"
     }
 }

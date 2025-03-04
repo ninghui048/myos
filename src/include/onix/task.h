@@ -2,7 +2,7 @@
 #define ONIX_TASK_H
 
 #include<onix/types.h>
-
+#include<onix/list.h>
 //内核态
 #define KERNEL_USER 0
 //用户态
@@ -27,6 +27,7 @@ typedef enum task_state_t
 typedef struct task_t
 {
     u32 * stack;             //内核栈
+    list_node_t node;        //任务阻塞节点
     task_state_t state;      //任务状态
     u32 priority;            //任务优先级
     u32 ticks;               //剩余时间片
@@ -54,5 +55,8 @@ task_t *running_task();
 void schedule();
 
 void task_yield();
+//任务阻塞
+void task_block(task_t *task, list_t *blist, task_state_t state);
 
+void task_unblock(task_t *task);
 #endif
