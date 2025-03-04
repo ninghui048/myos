@@ -93,15 +93,45 @@ void set_interrupt_mask(u32 irq,bool enable)
     }
 }
 
+//清除 IF 位，返回设置之前的值
+bool interrupt_disable()
+{
+    asm volatile(
+        "pushfl\n"      //将当前eflags压入栈中
+        "cli\n"         //清除 IF 位，屏蔽外中断
+        "popl %eax\n"   //将刚才压入的eflags弹出到eax
+        "shrl $9,%eax\n"//将eax右移9位，得到IF位
+        "andl $1,%eax\n"//只需IF位
+    );
+    //函数的返回值存放在eax中
+}
+//获得 IF 位
+bool get_interrupt_state()
+{
+    asm volatile(
+        "pushfl\n"      //将当前eflags压入栈中
+        "popl %eax\n"   //将刚才压入的eflags弹出到eax
+        "shrl $9,%eax\n"//将eax右移9位，得到IF位
+        "andl $1,%eax\n"//只需IF位
+    );
+}
+//设置 IF 位
+void set_interrupt_state(bool state)
+{
+    if(state)
+        asm volatile("sti\n");
+    else
+        asm volatile("cli\n");
+}
 
 
 // extern void schedule();
 
-u32 counter = 0;
+// u32 counter = 0;
 void default_handler(int vector)
 {
     send_eoi(vector);//向中断控制器发送中断结束信息
-    LOGK("[%x] default interrupt called %d...\n",vector,counter++);
+    LOGK("[%x] default interrupt called...\n",vector);
     // schedule();
 }
 

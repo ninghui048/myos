@@ -47,4 +47,9 @@ void set_interrupt_handler(u32 irq,handler_t handler);
 void set_interrupt_mask(u32 irq,bool enable);
 
 void interrupt_init();
+
+bool interrupt_disable();            //清除IF位，返回之前设置的值
+bool get_interrupt_state();          //获得IF位
+void set_interrupt_state(bool state);//设置IF位
+
 #endif
