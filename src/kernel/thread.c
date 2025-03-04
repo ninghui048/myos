@@ -17,28 +17,18 @@ void idle_thread()
         );
         yield();//主动放弃执行权，调度执行其他任务
     }
-    
 }
 
-#include<onix/mutex.h>
 
-// mutex_t mutex;
-lock_t lock;
 
 void init_thread()
 {
-    // mutex_init(&mutex);
-    lock_init(&lock);
     set_interrupt_state(true);
     u32 counter = 0;
     while(true)
     {
-        lock_acquire(&lock);
-        // mutex_lock(&mutex);
-        LOGK("init task %d... \n",counter++);
-        lock_release(&lock);
-        // mutex_unlock(&mutex);
-        // sleep(500);
+        // LOGK("init task %d... \n",counter++);
+        sleep(500);
     }
 }
 
@@ -48,12 +38,8 @@ void test_thread()
     u32 counter = 0;
     while (true)
     {
-        lock_acquire(&lock);
-        // mutex_lock(&mutex);
-        LOGK("test task %d... \n",counter++);
-        // mutex_unlock(&mutex);
-        lock_release(&lock);
-        // sleep(709);
+        // LOGK("test task %d... \n",counter++);
+        sleep(709);
     }
     
 }

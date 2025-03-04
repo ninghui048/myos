@@ -161,7 +161,7 @@ extern void start_beep();
 
 void console_write(char *buf,u32 count)
 {
-    // bool intr = interrupt_disable();//禁止中断
+    bool intr = interrupt_disable();//禁止中断
     char ch;  //当前输出字符
     // char * ptr = (char *)pos;
     while(count--)
@@ -215,7 +215,7 @@ void console_write(char *buf,u32 count)
         }
     }
     set_cursor();
-    // set_interrupt_state(intr);//恢复
+    set_interrupt_state(intr);//恢复
 }
 
 

@@ -11,6 +11,7 @@ extern void task_init();
 extern void hang();
 extern void syscall_init();
 extern void list_test();
+extern void keyboard_init();
 // extern void gdt_init();
 // extern void set_alarm();
 // extern void memory_test();
@@ -22,6 +23,7 @@ void kernel_init()
     mapping_init();
     interrupt_init();
     clock_init();
+    keyboard_init();
 
     // time_init();
     // rtc_init();
