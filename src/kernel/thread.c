@@ -23,20 +23,20 @@ void idle_thread()
 #include<onix/mutex.h>
 
 // mutex_t mutex;
-spinlock_t lock;
+lock_t lock;
 
 void init_thread()
 {
     // mutex_init(&mutex);
-    spin_init(&lock);
+    lock_init(&lock);
     set_interrupt_state(true);
     u32 counter = 0;
     while(true)
     {
-        spin_lock(&lock);
+        lock_acquire(&lock);
         // mutex_lock(&mutex);
         LOGK("init task %d... \n",counter++);
-        spin_unlock(&lock);
+        lock_release(&lock);
         // mutex_unlock(&mutex);
         // sleep(500);
     }
@@ -48,11 +48,11 @@ void test_thread()
     u32 counter = 0;
     while (true)
     {
-        spin_lock(&lock);
+        lock_acquire(&lock);
         // mutex_lock(&mutex);
         LOGK("test task %d... \n",counter++);
         // mutex_unlock(&mutex);
-        spin_unlock(&lock);
+        lock_release(&lock);
         // sleep(709);
     }
     
