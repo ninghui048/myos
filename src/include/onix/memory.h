@@ -5,6 +5,18 @@
 #define PAGE_SIZE 0x1000    //一页4KB
 #define MEMORY_BASE 0x100000//1MB,可用内存开始位置 
 
+//内核页目录索引
+#define KERNEL_PAGE_DIR 0x1000
+
+//内核页表索引
+static u32 KERNEL_PAGE_TABLE[]={
+    0x2000,
+    0x3000,
+};
+
+
+
+
 //32位 页表
 typedef struct page_entry_t
 {

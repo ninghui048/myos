@@ -3,6 +3,7 @@
 #include<onix/assert.h>
 #include<onix/debug.h>
 #include<onix/clock.h>
+#include<onix/task.h>
 //计数器0
 #define PIT_CHAN0_REG 0x40
 //计数器2
@@ -49,13 +50,28 @@ void stop_beep()
 }
 
 
-
+//中断门，自动关中断
 void clock_handler(int vector)
 {
     assert(vector==0x20);
     send_eoi(vector);
-    jiffies++;
     stop_beep();
+
+    jiffies++;
+    //创建PCB
+    task_t * task = running_task();
+    //栈没有溢出
+    assert(task->magic == ONIX_MAGIC);
+    task->jiffies = jiffies;
+    task->ticks--;//时间片--
+    if(!task->ticks)
+    {
+        task->ticks = task->priority;
+        schedule();
+    }
+
+
+    // stop_beep();
 }
 //初始化计数器
 void pit_init()
