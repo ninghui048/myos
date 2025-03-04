@@ -108,6 +108,7 @@ static task_t *task_create(target_t target,const char * name, u32 priority,u32 u
     task->state = TASK_READY;
     task->uid = uid;
     task->vmap = &kernel_map;
+    //公用了一个页表，算是线程
     task->ped = KERNEL_PAGE_DIR;
     //避免栈写到PCB里，设置一个界限可以比较的值
     //检测栈溢出
