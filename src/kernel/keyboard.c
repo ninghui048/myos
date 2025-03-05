@@ -2,11 +2,17 @@
 #include<onix/io.h>
 #include<onix/assert.h>
 #include<onix/debug.h>
+#include<onix/fifo.h>
+#include<onix/mutex.h>
+#include<onix/task.h>
 
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 #define KEYBOARD_DATA_PORT 0X60
 #define KEYBOARD_CTRL_PORT 0x64
+
+#define KEYBOARD_CMD_LED 0xED // 设置 LED 状态
+#define KEYBOARD_CMD_ACK 0xFA // ACK
 
 #define INV 0 // 不可见字符
 
@@ -219,6 +225,14 @@ static char keymap[][4] = {
 };
 
 
+static lock_t lock;          //锁
+static task_t *waiter;      //等待输入的任务队列
+
+#define BUFFER_SIZE 64       //输入缓冲区大小
+static char buf[BUFFER_SIZE];//输入缓冲区
+static fifo_t fifo;          //循环队列
+
+
 
 static bool capslock_state; // 大写锁定
 static bool scrlock_state;  // 滚动锁定
@@ -233,6 +247,39 @@ static bool extcode_state;  // 扩展码状态
 
 // SHIFT 键状态
 #define shift_state (keymap[KEY_SHIFT_L][2] || keymap[KEY_SHIFT_R][2])
+
+
+static void keyboard_wait()
+{
+    u8 state;
+    do
+    {
+        state = inb(KEYBOARD_CTRL_PORT);
+    } while (state & 0x02); // 读取键盘缓冲区，直到为空
+}
+//等待键盘发送一个ack
+static void keyboard_ack()
+{
+    u8 state;
+    do
+    {
+        state = inb(KEYBOARD_DATA_PORT);
+    } while (state != KEYBOARD_CMD_ACK);
+}
+
+static void set_leds()
+{
+    u8 leds = (capslock_state << 2) | (numlock_state << 1) | scrlock_state;
+    keyboard_wait();
+    // 设置 LED 命令
+    outb(KEYBOARD_DATA_PORT, KEYBOARD_CMD_LED);
+    keyboard_ack();
+
+    keyboard_wait();
+    // 设置 LED 灯状态
+    outb(KEYBOARD_DATA_PORT, leds);
+    keyboard_ack();
+}
 
 
 void keyboard_handler(int vector)
@@ -311,10 +358,10 @@ void keyboard_handler(int vector)
         led = true;
     }
 
-    // if (led)
-    // {
-    //     set_leds();
-    // }
+    if (led)
+    {
+        set_leds();
+    }
 
     // 计算 shift 状态
     bool shift = false;
@@ -343,19 +390,38 @@ void keyboard_handler(int vector)
     if (ch == INV)
         return;
 
-    LOGK("keydown %c \n", ch);
+    // LOGK("keydown %c \n", ch);
 
     // // 通知 tty 设备处理输入字符
     // if (tty_rx_notify(&ch, ctrl_state, shift_state, alt_state) > 0)
     //     return;
 
-    // fifo_put(&fifo, ch);
-    // if (waiter != NULL)
-    // {
-    //     task_unblock(waiter, EOK);
-    //     waiter = NULL;
-    // }
+    fifo_put(&fifo, ch);
+    if (waiter != NULL)
+    {
+        task_unblock(waiter);
+        waiter = NULL;
+    }
 }
+
+
+u32 keyboard_read(char *buf, u32 count)
+{
+    lock_acquire(&lock);
+    int nr = 0;
+    while (nr < count)
+    {
+        while (fifo_empty(&fifo))
+        {
+            waiter = running_task();
+            task_block(waiter, NULL, TASK_WAITING);
+        }
+        buf[nr++] = fifo_get(&fifo);
+    }
+    lock_release(&lock);
+    return count;
+}
+
 
 void keyboard_init()
 {
@@ -363,6 +429,12 @@ void keyboard_init()
     scrlock_state = false;
     capslock_state = false;
     extcode_state = false;
+
+    fifo_init(&fifo,buf,BUFFER_SIZE);
+    lock_init(&lock);
+    waiter = NULL;
+    
+    set_leds();
 
     set_interrupt_handler(IRQ_KEYBOARD,keyboard_handler);
     set_interrupt_mask(IRQ_KEYBOARD,true);

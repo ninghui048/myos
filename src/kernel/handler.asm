@@ -195,7 +195,7 @@ syscall_handler:
     pusha
 
     push 0x80; 向中断处理函数传递参数中断向量 vector
-    xchg bx, bx
+    ; xchg bx, bx
 
     ; push ebp; 第六个参数
     ; push edi; 第五个参数
@@ -207,7 +207,7 @@ syscall_handler:
     ; 调用系统调用处理函数，syscall_table 中存储了系统调用处理函数的指针
     call [syscall_table + eax * 4]
 
-    xchg bx, bx
+    ; xchg bx, bx
     ; add esp, (6 * 4); 系统调用结束恢复栈
     add esp, 12; 系统调用结束恢复栈
 

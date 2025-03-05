@@ -89,7 +89,7 @@ void task_block(task_t * task,list_t *blist,task_state_t state)
     }
     list_push(blist,&task->node);
 
-    assert(state!=TASK_READY && state!=TASK_WAITING);
+    assert(state!=TASK_READY && state!=TASK_RUNNING);
     task->state = state;
     
     task_t * current = running_task();

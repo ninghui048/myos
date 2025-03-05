@@ -34,9 +34,9 @@ _start:
     push eax ; magic
 
     call console_init;控制台初始化
-    xchg bx,bx
+    ; xchg bx,bx
     call gdt_init    ;全局描述符初始化
-    xchg bx,bx
+    ; xchg bx,bx
     
     lgdt [gdt_ptr]
     jmp dword code_selector:_next
@@ -50,11 +50,11 @@ _next:
     mov ss,ax ;初始化段寄存器
     
     call memory_init ;内存初始化
-    xchg bx,bx
+    ; xchg bx,bx
 
     ;修改栈顶
     mov esp,0x10000
-    xchg bx,bx
+    ; xchg bx,bx
     
     call kernel_init ;内核初始化
 

@@ -1,7 +1,7 @@
 #include<onix/interrupt.h>
 #include<onix/syscall.h>
 #include<onix/debug.h>
-
+#include<onix/printk.h>
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 void idle_thread()
@@ -19,16 +19,23 @@ void idle_thread()
     }
 }
 
-
+extern u32 keyboard_read(char *buf,u32 count);
 
 void init_thread()
 {
     set_interrupt_state(true);
     u32 counter = 0;
+
+    char ch;
     while(true)
     {
+        bool intr = interrupt_disable();
+        keyboard_read(&ch,1);
+        printk("%c",ch);
+        set_interrupt_state(intr);
+        
         // LOGK("init task %d... \n",counter++);
-        sleep(500);
+        // sleep(500);
     }
 }
 
