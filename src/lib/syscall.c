@@ -18,6 +18,28 @@ static _inline u32 _syscall1(u32 nr,u32 arg)
     return _ret;
 }
 
+static _inline u32 _syscall2(u32 nr,u32 arg1,u32 arg2)
+{
+    u32 _ret;
+    asm volatile(
+        "int $0x80\n"
+        :"=a" (_ret)
+        :"a"(nr),"b"(arg1),"c"(arg2)
+    );
+    return _ret;
+}
+static _inline u32 _syscall3(u32 nr,u32 arg1,u32 arg2,u32 arg3)
+{
+    u32 _ret;
+    asm volatile(
+        "int $0x80\n"
+        :"=a" (_ret)
+        :"a"(nr),"b"(arg1),"c"(arg2),"d"(arg3)
+    );
+    return _ret;
+}
+
+
 
 u32 test()
 {
@@ -32,4 +54,9 @@ void yield()
 void sleep(u32 ms)
 {
     _syscall1(SYS_NR_SLEEP,ms);
+}
+
+int32 write(fd_t fd,char *buf,u32 len)
+{
+    return _syscall3(SYS_NR_WRITE,fd,(u32)buf,len);
 }

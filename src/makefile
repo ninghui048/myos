@@ -78,6 +78,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/lib/bitmap.o    \
 	$(BUILD)/lib/stdlib.o    \
 	$(BUILD)/lib/string.o   \
+	$(BUILD)/lib/printf.o   \
 	$(BUILD)/lib/list.o   \
 	$(BUILD)/lib/syscall.o  
 

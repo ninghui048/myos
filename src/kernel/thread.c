@@ -3,6 +3,7 @@
 #include<onix/debug.h>
 #include<onix/printk.h>
 #include<onix/task.h>
+#include<onix/stdio.h>
 
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
@@ -21,7 +22,6 @@ void idle_thread()
     }
 }
 
-
 static void real_init_thread()
 {
     u32 counter = 0;
@@ -31,6 +31,8 @@ static void real_init_thread()
         BMB;
         // asm volatile("in $0x92,%ax\n");
         sleep(100);
+        printf("task is in user mode %d\n",counter++);
+        // printk("task is in user mode %d\n",counter++);
     }
     
 }
