@@ -6,7 +6,7 @@
 #include<onix/string.h>
 #include<onix/bitmap.h>
 #include<onix/multiboot2.h>
-
+#include<onix/task.h>
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 #define ZONE_VALID 1    //ards可用内存区域
@@ -18,12 +18,13 @@
 #define PAGE(idx) ((u32)idx<<12)           //获取页索引 idx对应的也开始的位置
 #define ASSERT_PAGE(addr) assert((addr & 0xfff)==0)
  
+#define PDE_MASK 0xFFC00000
 
 //内核虚拟内存存放地址
 #define KERNEL_MAP_BITS 0x4000
 
 //内核内存大小1M * 4 * 2 = 8M
-#define KERNEL_MEMORY_SIZE (0x100000 * sizeof(KERNEL_PAGE_TABLE))
+// #define KERNEL_MEMORY_SIZE (0x100000 * sizeof(KERNEL_PAGE_TABLE))
 //定义
 bitmap_t kernel_map;
 
@@ -155,7 +156,7 @@ void memory_map_init()
     bitmap_scan(&kernel_map,memory_map_pages);
 }
 
-static u32 get_pages()
+static u32 get_page()
 {
     for(size_t i = start_page;i<total_pages;++i)
     {
@@ -286,9 +287,30 @@ static page_entry_t * get_pde()
     //1111 1111 11_11 1111 1111  000
     return (page_entry_t *)(0xfffff000);
 }
-//获取页表
-static page_entry_t*get_pte(u32 vaddr)
+//获取页表,获取虚拟地址 vaddr对应的页表
+static page_entry_t*get_pte(u32 vaddr,bool create)
 {
+    //找到页目录
+    page_entry_t *pde = get_pde();
+    //找到页目录索引
+    u32 idx = DIDX(vaddr);
+    //找到页表
+    page_entry_t *entry = &pde[idx];
+    //已创建，或没有创建但在内存
+    assert(create || (!create&&entry->present));
+    //通过最后一项  真实地址0xffc00000  从找回去可以修改页目录表了
+    //idx<<12 22位有效
+    page_entry_t *table = (page_entry_t*)(PDE_MASK|(idx<<12));
+    //不存在则创建一个页表
+    if (!entry->present)
+    {
+        LOGK("Get and create page table entry for 0x%p\n",vaddr);
+        u32 page = get_page();//获取一页物理内存
+        //初始化写入页表
+        entry_init(entry,IDX(page));
+        memset(table,0,PAGE_SIZE);
+    }
+    return table;
     //vaddr   0b0100_0000/0x00000  --> 0x010 &0x3ff --> 0x010--> 0000 0001 0000 0000 0000 0000
     //0x00010000 | 0xffc00000 --> 0xffc10000
 
@@ -297,7 +319,7 @@ static page_entry_t*get_pte(u32 vaddr)
     //         0x0001 0000 0000 0000 0000
     //0xffc        0    0    0    0    0  
     //0xffc10000 
-    return (page_entry_t*)(0xffc00000|(DIDX(vaddr)<<12));
+    // return (page_entry_t*)(0xffc00000|(DIDX(vaddr)<<12));
 }
 
 static void flush_tlb(u32 vaddr)
@@ -356,84 +378,81 @@ void free_kpage(u32 vaddr,u32 count)
     reset_page(&kernel_map,vaddr,count);
     LOGK("FREE kernel pages 0x%p count %d\n",vaddr,count);
 }
+// 将 vaddr 映射物理内存
+void link_page(u32 vaddr)
+{
+    ASSERT_PAGE(vaddr);
 
-// void memory_test()
-// {
-//     u32 *pages = (u32*)(0x200000);
-//     u32 count =0x6fe;//0x700 - 2
-//     for (size_t i = 0; i < count; i++)
-//     {
-//         pages[i] = alloc_kpage(1);
-//         LOGK("0x%x\n",i);
-//     }
+    //得到页表
+    page_entry_t *pte = get_pte(vaddr,true);
+    //拿到页表pte[TIDX(vaddr)]的地址
+    //页框的入口地址
+    page_entry_t *entry = &pte[TIDX(vaddr)];
 
-//     for (size_t i = 0; i < count; i++)
-//     {
-//         free_kpage(pages[i],1);
-//     }
-// }
+    //当前进程
+    task_t *task = running_task();
+    //当前进程对应的位图
+    bitmap_t *map = task->vmap;
+    //这也对应的索引
+    u32 index = IDX(vaddr);
 
+    // 如果页面已存在，则直接返回
+    //已经被映射好了
+    if (entry->present)
+    {
+        //位图index位置为1
+        assert(bitmap_test(map,index));
+        return;
+    }
+    ////位图index位置为0
+    assert(!bitmap_test(map,index));
+    //置为1
+    bitmap_set(map,index,true);
+    //找到一页物理内存
+    u32 paddr = get_page();
+    //初始化为入口
+    entry_init(entry,IDX(paddr));
+    //刷新快表
+    flush_tlb(vaddr);
 
-// void memory_test()
-// {
+    LOGK("LINK from 0x%p to 0x%p\n", vaddr, paddr);
+}
 
-//     // 通过映射将虚拟地址映射到任意物理地址
-//     BMB;
+// 去掉 vaddr 对应的物理内存映射
+void unlink_page(u32 vaddr)
+{
+    ASSERT_PAGE(vaddr);
 
-//     //将20M 0x14 00000 -> 0001 0100 0 0 0 0 0
-//     //内存映射到64M 0X40 00000 -> 0100 0 0 0 0 0 0 0
+    //得到页表
+    page_entry_t *pte = get_pte(vaddr,true);
+    //拿到页表pte[TIDX(vaddr)]的地址
+    //页框的入口地址
+    page_entry_t *entry = &pte[TIDX(vaddr)];
 
-//     //还需要一个页表0x900000 -> 1001 0 0 0 0 0
-//     //页目录0x010 页表0x000 页内偏移0x000
-//     //虚拟地址0x4000 000  -->  0000   0100  00 00   0000   0000   / 000
-//     //            
-//     u32 vaddr = 0x4000000;//线性地址几乎可以是任意的
+    //当前进程
+    task_t *task = running_task();
+    //当前进程对应的位图
+    bitmap_t *map = task->vmap;
+    //这也对应的索引
+    u32 index = IDX(vaddr);
     
-    
-//     //0x01400000 = 0 0001 01 00 0000 0000  0 0 0
-//     u32 paddr = 0x1400000;//物理地址必须要确定存在
-//     u32 table = 0x900000; //页表必须是物理地址       页表基地址
+    if (!entry->present)
+    {
+        assert(!bitmap_test(map,index));
+        return;
+    }
+    assert(entry->present&&bitmap_test(map,index));
 
-//     //0xfffff000 --> 0xfffff ->    1111 1111 11_11 1111 1111
+    entry->present = false;
 
+    bitmap_set(map,index,false);
+    //物理地址
+    u32 paddr = PAGE(entry->index);
 
-//     page_entry_t * pde = get_pde();//0xfffff000 页目录基址
-//     //pde[0xfffff000 + 0x10] -->  00900
-//     page_entry_t * dentry = &pde[DIDX(vaddr)];// DIDX(vaddr)获取高10位地址也就是页目录号
-    
-//     //将页目录号指向的地址设置为 获得高20位 页目录 + 页号，这里是线性地址
-//     entry_init(dentry,IDX(table));//table >> 12  获得高20位 页目录 + 页号
-//     //  900   1001 0000 0000  
-
-
-//     //获取页表基址 
-//     page_entry_t * pte = get_pte(vaddr);//0xffc10000 
-//     //
-//     //pte[0xffc10000  + 0] --> 1400
-//     page_entry_t * tentry = &pte[TIDX(vaddr )];
-//     entry_init(tentry,IDX(paddr));
-//     /*
-//     页目录表的页表项存储的是  页目录基址 + 页号 + 12位标记位
-    
-//     页目录表[X] = 页表的地址
-    
-//     页表实际存储的是 
-
-//     页表[X] = 1400
-    
-//     */
-
-    
-//     BMB;
-//     char *ptr = (char *)(0x4000000);
-//     ptr[0] = 'a';
-
-//     BMB;
-    
-//     entry_init(tentry,IDX(0X1500000));
-//     flush_tlb(vaddr);
-
-//     BMB;
-//     ptr[2] = 'b';
-//     BMB;
-// }
+    DEBUGK("UNLINK from 0x%p to 0x%p\n", vaddr, paddr);
+    if (memory_map[entry->index]==1)
+    {
+        put_page(paddr);
+    }
+    flush_tlb(vaddr);
+}

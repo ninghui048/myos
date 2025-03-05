@@ -22,14 +22,15 @@ void idle_thread()
     }
 }
 
-static void real_init_thread()
+static void user_init_thread()
 {
     u32 counter = 0;
     char ch;
     while (true)
     {
-        BMB;
+        // BMB;
         // asm volatile("in $0x92,%ax\n");
+        test();
         sleep(100);
         // printf("task is in user mode %d\n",counter++);
         // printk("task is in user mode %d\n",counter++);
@@ -41,7 +42,7 @@ extern u32 keyboard_read(char *buf,u32 count);
 void init_thread()
 {
     char temp[100];//为了栈顶有足够的空间
-    task_to_user_mode(real_init_thread);
+    task_to_user_mode(user_init_thread);
 }
 
 void test_thread()
@@ -51,17 +52,17 @@ void test_thread()
     while (true)
     {
         // LOGK("test task %d... \n",counter++);
-        void *ptr = kmalloc(1200);
-        LOGK("kmalloc 0x%p...\n",ptr);
-        kfree(ptr);
+        // void *ptr = kmalloc(1200);
+        // LOGK("kmalloc 0x%p...\n",ptr);
+        // kfree(ptr);
 
-        ptr = kmalloc(1024);
-        LOGK("kmalloc 0x%p...\n",ptr);
-        kfree(ptr);
+        // ptr = kmalloc(1024);
+        // LOGK("kmalloc 0x%p...\n",ptr);
+        // kfree(ptr);
         
-        ptr = kmalloc(54);
-        LOGK("kmalloc 0x%p...\n",ptr);
-        kfree(ptr);
+        // ptr = kmalloc(54);
+        // LOGK("kmalloc 0x%p...\n",ptr);
+        // kfree(ptr);
         sleep(2000);
     }
     
