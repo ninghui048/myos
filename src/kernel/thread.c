@@ -37,20 +37,20 @@ static void user_init_thread()
         // test();
         // printf("init thread %d %d %d...\n",getpid(),getppid(),counter++);
         
-        pid_t pid = fork();
+        // pid_t pid = fork();
 
-        if(pid)
-        {
-            printf("fork after parent %d %d %d...\n",pid,getpid(),getppid());
-            // sleep(1000);
-            pid_t child = waitpid(pid,&status);
-            printf("wait pid %d status %d %d\n",child,status,time());
-        }
-        else{
-            printf("fork after child %d %d %d...\n",pid,getpid(),getppid());
-            // sleep(1000);
-            exit(0);
-        }
+        // if(pid)
+        // {
+        //     printf("fork after parent %d %d %d...\n",pid,getpid(),getppid());
+        //     // sleep(1000);
+        //     pid_t child = waitpid(pid,&status);
+        //     printf("wait pid %d status %d %d\n",child,status,time());
+        // }
+        // else{
+        //     printf("fork after child %d %d %d...\n",pid,getpid(),getppid());
+        //     // sleep(1000);
+        //     exit(0);
+        // }
         sleep(1000);
         // printk("task is in user mode %d\n",counter++);
     }

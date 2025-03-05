@@ -14,6 +14,7 @@ extern void syscall_init();
 extern void list_test();
 extern void keyboard_init();
 extern void tss_init();
+extern void ide_init();
 // extern void gdt_init();
 // extern void set_alarm();
 // extern void memory_test();
@@ -31,7 +32,7 @@ void kernel_init()
 
     time_init();
     // rtc_init();
-
+    ide_init();
 
     //栈顶在0x10000
     task_init();
