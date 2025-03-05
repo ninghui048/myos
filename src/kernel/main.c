@@ -29,7 +29,7 @@ void kernel_init()
     clock_init();
     keyboard_init();
 
-    // time_init();
+    time_init();
     // rtc_init();
 
 

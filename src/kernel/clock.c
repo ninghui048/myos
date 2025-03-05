@@ -76,6 +76,16 @@ void clock_handler(int vector)
 
     // stop_beep();
 }
+extern u32 startup_time;
+
+time_t sys_time()
+{
+    return startup_time + (jiffies * JIFFY)/1000;
+}
+
+
+
+
 //初始化计数器
 void pit_init()
 {
