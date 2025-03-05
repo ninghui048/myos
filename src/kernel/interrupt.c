@@ -25,6 +25,7 @@ pointer_t idt_ptr;
 handler_t handler_table[IDT_SIZE];
 extern handler_t handler_entry_table[ENTRY_SIZE];
 extern void syscall_handler();
+extern void page_fault();
 // extern void interrupt_handler();
 
 static char *messages[] = {
@@ -208,6 +209,8 @@ void idt_init()
     {
         handler_table[i] = exception_handler;
     }
+
+    handler_table[0xe] = page_fault;
 
     for(size_t i=0x20;i<ENTRY_SIZE;++i)
     {

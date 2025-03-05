@@ -22,16 +22,24 @@ void idle_thread()
     }
 }
 
+void test_recursion()
+{
+    char tmp[0x400];
+    test_recursion();
+}
+
+
 static void user_init_thread()
 {
     u32 counter = 0;
     char ch;
     while (true)
     {
-        // BMB;
-        // asm volatile("in $0x92,%ax\n");
-        test();
-        sleep(100);
+        // test();
+        printf("task is in user mode %d\n",counter++);
+        BMB;
+        // test_recursion();
+        sleep(1000);
         // printf("task is in user mode %d\n",counter++);
         // printk("task is in user mode %d\n",counter++);
     }
@@ -63,6 +71,8 @@ void test_thread()
         // ptr = kmalloc(54);
         // LOGK("kmalloc 0x%p...\n",ptr);
         // kfree(ptr);
+        LOGK("test task %d...\n",counter++);
+        BMB;
         sleep(2000);
     }
     

@@ -28,7 +28,7 @@ void interrupt_init()
     //中断向量表指针
     idt_ptr.base = (u32)idt;
     idt_ptr.limit = sizeof(idt)-1;
-    BMB;
+    // BMB;
     //加载 idt
     asm volatile("lidt idt_ptr\n");
 }
