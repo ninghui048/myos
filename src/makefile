@@ -73,6 +73,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/memory.o    \
 	$(BUILD)/kernel/gate.o    \
 	$(BUILD)/kernel/keyboard.o    \
+	$(BUILD)/kernel/arena.o    \
 	$(BUILD)/lib/vsprintf.o    \
 	$(BUILD)/lib/fifo.o    \
 	$(BUILD)/lib/bitmap.o    \

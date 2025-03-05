@@ -4,7 +4,7 @@
 #include<onix/printk.h>
 #include<onix/task.h>
 #include<onix/stdio.h>
-
+#include<onix/arena.h>
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 void idle_thread()
@@ -31,7 +31,7 @@ static void real_init_thread()
         BMB;
         // asm volatile("in $0x92,%ax\n");
         sleep(100);
-        printf("task is in user mode %d\n",counter++);
+        // printf("task is in user mode %d\n",counter++);
         // printk("task is in user mode %d\n",counter++);
     }
     
@@ -51,7 +51,18 @@ void test_thread()
     while (true)
     {
         // LOGK("test task %d... \n",counter++);
-        sleep(709);
+        void *ptr = kmalloc(1200);
+        LOGK("kmalloc 0x%p...\n",ptr);
+        kfree(ptr);
+
+        ptr = kmalloc(1024);
+        LOGK("kmalloc 0x%p...\n",ptr);
+        kfree(ptr);
+        
+        ptr = kmalloc(54);
+        LOGK("kmalloc 0x%p...\n",ptr);
+        kfree(ptr);
+        sleep(2000);
     }
     
 }
