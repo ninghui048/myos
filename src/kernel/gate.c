@@ -7,7 +7,7 @@
 #include<onix/memory.h>
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 //一共64个系统调用号
-#define SYSCALL_SIZE 64
+#define SYSCALL_SIZE 256
 //系统调用表
 handler_t syscall_table[SYSCALL_SIZE];
 
@@ -29,17 +29,7 @@ static void sys_default()
 
 static u32 sys_test()
 {
-    // char * ptr;
-    // BMB;
-    // link_page(0x1600000);
-    // BMB;
-
-    // ptr = (char *) 0x1600000;
-    // ptr[3] = 'T';
-    // BMB;
-    // unlink_page(0x1600000);
-    // BMB;
-
+    LOGK("syscall test...\n");
     return 255;
 }
 
@@ -67,6 +57,7 @@ void syscall_init()
     syscall_table[SYS_NR_SLEEP] = task_sleep;
     syscall_table[SYS_NR_YIELD] = task_yield;
     
-    syscall_table[SYS_NR_WRITE] = sys_write;
+    syscall_table[SYS_NR_BRK] = sys_brk;
     
+    syscall_table[SYS_NR_WRITE] = sys_write;
 }

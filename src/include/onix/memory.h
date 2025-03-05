@@ -61,6 +61,10 @@ void free_kpage(u32 vaddr, u32 count);
 void link_page(u32 vaddr);
 //去掉vaddr对应的物理内存映射
 void unlink_page(u32 vaddr);
-
+//拷贝页目录
 page_entry_t *copy_pde();
+//系统调用brk
+//最大值修改到addr这里
+int32 sys_brk(void *addr);
+
 #endif

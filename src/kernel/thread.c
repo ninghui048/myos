@@ -5,6 +5,10 @@
 #include<onix/task.h>
 #include<onix/stdio.h>
 #include<onix/arena.h>
+
+// #include<onix/unistd.h>
+
+
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 void idle_thread()
@@ -22,11 +26,6 @@ void idle_thread()
     }
 }
 
-void test_recursion()
-{
-    char tmp[0x400];
-    test_recursion();
-}
 
 
 static void user_init_thread()
@@ -36,10 +35,13 @@ static void user_init_thread()
     while (true)
     {
         // test();
-        printf("task is in user mode %d\n",counter++);
+        char *ptr = (char *) 0x900000;
+        brk(ptr);
+        ptr-=0x1000;
+        ptr[3] = 0xff;
         BMB;
-        // test_recursion();
-        sleep(1000);
+        brk((char*)0x800000);
+        sleep(10000);
         // printf("task is in user mode %d\n",counter++);
         // printk("task is in user mode %d\n",counter++);
     }
@@ -71,8 +73,8 @@ void test_thread()
         // ptr = kmalloc(54);
         // LOGK("kmalloc 0x%p...\n",ptr);
         // kfree(ptr);
-        LOGK("test task %d...\n",counter++);
-        BMB;
+        // LOGK("test task %d...\n",counter++);
+        // BMB;
         sleep(2000);
     }
     

@@ -20,6 +20,7 @@
         "task.h": "c",
         "console.h": "c",
         "interrupt.h": "c",
-        "syscall.h": "c"
+        "syscall.h": "c",
+        "unistd.h": "c"
     }
 }
