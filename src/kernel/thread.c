@@ -35,14 +35,9 @@ static void user_init_thread()
     while (true)
     {
         // test();
-        char *ptr = (char *) 0x900000;
-        brk(ptr);
-        ptr-=0x1000;
-        ptr[3] = 0xff;
-        BMB;
-        brk((char*)0x800000);
+        printf("init thread %d %d %d...\n",getpid(),getppid(),counter++);
+        
         sleep(10000);
-        // printf("task is in user mode %d\n",counter++);
         // printk("task is in user mode %d\n",counter++);
     }
     
@@ -61,18 +56,7 @@ void test_thread()
     u32 counter = 0;
     while (true)
     {
-        // LOGK("test task %d... \n",counter++);
-        // void *ptr = kmalloc(1200);
-        // LOGK("kmalloc 0x%p...\n",ptr);
-        // kfree(ptr);
-
-        // ptr = kmalloc(1024);
-        // LOGK("kmalloc 0x%p...\n",ptr);
-        // kfree(ptr);
-        
-        // ptr = kmalloc(54);
-        // LOGK("kmalloc 0x%p...\n",ptr);
-        // kfree(ptr);
+        printf("test thread %d %d %d...\n",getpid(),getppid(),counter++);
         // LOGK("test task %d...\n",counter++);
         // BMB;
         sleep(2000);
