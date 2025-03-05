@@ -23,6 +23,7 @@
         "syscall.h": "c",
         "unistd.h": "c",
         "types.h": "c",
-        "list.h": "c"
+        "list.h": "c",
+        "arena.h": "c"
     }
 }

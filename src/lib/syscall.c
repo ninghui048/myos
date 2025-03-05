@@ -39,6 +39,10 @@ static _inline u32 _syscall3(u32 nr,u32 arg1,u32 arg2,u32 arg3)
     return _ret;
 }
 
+pid_t fork()
+{
+    return _syscall0(SYS_NR_FORK);
+}
 
 
 u32 test()
