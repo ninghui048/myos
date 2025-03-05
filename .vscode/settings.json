@@ -16,6 +16,7 @@
         "tuple": "c",
         "mutex.h": "c",
         "assert.h": "c",
-        "charconv": "c"
+        "charconv": "c",
+        "task.h": "c"
     }
 }

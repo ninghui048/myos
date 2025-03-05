@@ -8,6 +8,7 @@
 #include<onix/bitmap.h>
 #include<onix/syscall.h>
 #include<onix/list.h>
+#include<onix/global.h>
 
 //任务数量
 #define NR_TASKS 64
@@ -16,6 +17,8 @@ extern u32 jiffy;
 
 //内核虚拟内存位图地址
 extern bitmap_t kernel_map;
+extern tss_t tss;
+
 extern void task_switch(task_t *next);
 
 static task_t *task_table[NR_TASKS];//任务表
@@ -169,9 +172,16 @@ void task_wakeup()
 
 }
 
-
-
-
+//激活任务
+void task_activate(task_t *task)
+{
+    assert(task->magic==ONIX_MAGIC);
+    if (task->uid !=KERNEL_USER)
+    {
+        tss.esp0 = (u32)task + PAGE_SIZE;
+    }
+    
+}
 
 
 //把PCB放在内核栈的开头
@@ -206,6 +216,8 @@ void schedule()
     next->state = TASK_RUNNING;
     if(next==current)
         return;
+
+    task_activate(next);
     task_switch(next);
 }
 
@@ -240,6 +252,49 @@ static task_t *task_create(target_t target,const char * name, u32 priority,u32 u
     task->magic = ONIX_MAGIC;
     return task;
 }
+
+
+void task_to_user_mode(target_t target)
+{
+    task_t * task = running_task();
+
+    //内核栈最高地址
+    u32 addr = (u32)task + PAGE_SIZE;
+    //减去栈帧的大小，得到iframe的起始地址，指针
+    addr -= sizeof(intr_frame_t);
+
+    intr_frame_t * iframe = (intr_frame_t*)(addr);
+    
+    iframe->vector = 0x20;
+    iframe->edi = 1;
+    iframe->esi = 2;
+    iframe->ebp = 3;
+    iframe->esp_dummy = 4;
+    iframe->ebx = 5;
+    iframe->edx = 6;
+    iframe->ecx = 7;
+    iframe->eax = 8;
+
+    iframe->gs = 0;
+    iframe->ds = USER_DATA_SELECTOR;
+    iframe->es = USER_DATA_SELECTOR;
+    iframe->fs = USER_DATA_SELECTOR;
+    iframe->ss = USER_DATA_SELECTOR;
+    iframe->cs = USER_CODE_SELECTOR;
+    
+    iframe->error = ONIX_MAGIC;
+    u32 stack3 = alloc_kpage(1);// todo replace to
+    
+    iframe->eip = (u32)target;
+    iframe->eflags = (0<<12|0b10|1<<9);
+    iframe->esp = stack3 + PAGE_SIZE;
+
+    asm volatile(
+        "movl %0,%%esp\n"
+        "jmp interrupt_exit\n" ::"m"(iframe)
+    );
+}
+
 
 
 static void task_setup()

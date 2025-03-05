@@ -2,6 +2,8 @@
 #include<onix/syscall.h>
 #include<onix/debug.h>
 #include<onix/printk.h>
+#include<onix/task.h>
+
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 
 void idle_thread()
@@ -19,24 +21,25 @@ void idle_thread()
     }
 }
 
-extern u32 keyboard_read(char *buf,u32 count);
 
+static void real_init_thread()
+{
+    u32 counter = 0;
+    char ch;
+    while (true)
+    {
+        BMB;
+        // asm volatile("in $0x92,%ax\n");
+        sleep(100);
+    }
+    
+}
+
+extern u32 keyboard_read(char *buf,u32 count);
 void init_thread()
 {
-    set_interrupt_state(true);
-    u32 counter = 0;
-
-    char ch;
-    while(true)
-    {
-        bool intr = interrupt_disable();
-        keyboard_read(&ch,1);
-        printk("%c",ch);
-        set_interrupt_state(intr);
-        
-        // LOGK("init task %d... \n",counter++);
-        // sleep(500);
-    }
+    char temp[100];//为了栈顶有足够的空间
+    task_to_user_mode(real_init_thread);
 }
 
 void test_thread()

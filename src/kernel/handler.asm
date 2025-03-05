@@ -17,7 +17,7 @@ interrupt_handler_%1:
 %endmacro
 
 interrupt_entry:
-
+    
     ; 保存上文寄存器信息
     push ds
     push es
@@ -44,7 +44,7 @@ interrupt_entry:
 
 global interrupt_exit
 interrupt_exit:
-
+    ; xchg bx,bx
     ; 对应 push eax，调用结束恢复栈
     add esp, 4
     ; 调用信号处理函数
