@@ -573,9 +573,9 @@ int32 sys_brk(void *addr)
     // 原来的 > 现在的，释放
     if (old_brk > brk)
     {
-        for (; brk < old_brk; brk += PAGE_SIZE)
+        for (u32 page = brk; page < old_brk; page += PAGE_SIZE)
         {
-            unlink_page(brk);
+            unlink_page(page);
         }
     }//太大了
     else if (IDX(brk - old_brk) > free_pages)
