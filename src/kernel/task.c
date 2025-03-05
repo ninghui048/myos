@@ -11,6 +11,7 @@
 #include<onix/global.h>
 #include<onix/arena.h>
 
+#define LOGK(fmt,args...) DEBUGK(fmt,##args)
 //任务数量
 #define NR_TASKS 64
 extern u32 volatile jiffies;
@@ -283,8 +284,8 @@ void task_to_user_mode(target_t target)
 {
     task_t * task = running_task();
     //创建用户进程虚拟内存位图
-    task->vmap = kmalloc(sizeof(bitmap_t)); //todo kfree
-    void *buf = (void*)alloc_kpage(1);      //todo free_kpage
+    task->vmap = kmalloc(sizeof(bitmap_t)); 
+    void *buf = (void*)alloc_kpage(1);      
     bitmap_init(task->vmap,buf,PAGE_SIZE,KERNEL_MEMORY_SIZE/PAGE_SIZE);
 
     //创建用户进程页表
@@ -416,15 +417,36 @@ pid_t task_fork()
     return child->pid;//父进程返回子进程pid
 }
 
+void task_exit(int status)
+{
+    task_t *task = running_task();
 
+    //当前进程没有阻塞且正在执行
+    assert(task->node.next==NULL&&task->node.prev==NULL&&task->state ==TASK_RUNNING);
+    task->state = TASK_DIED;
+    task->status = status;
+    //释放页目录
+    free_pde();
+    //释放虚拟位图
+    free_kpage((u32)task->vmap->bits,1);
 
+    kfree(task->vmap);
 
-
-
-
-
-
-
+    //将子进程赋值为自己的父进程
+    for(size_t i=0;i<NR_TASKS;++i)
+    {
+        task_t *child = task_table[i];
+        //空
+        if(!child)
+            continue;
+        //不是当前任务的子进程
+        if(child->ppid!=task->pid)
+            continue;
+        child->ppid = task->ppid;//?????
+    }
+    LOGK("task 0x%p exit...\n",task);
+    schedule();
+}
 
 
 

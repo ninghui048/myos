@@ -63,6 +63,10 @@ void link_page(u32 vaddr);
 void unlink_page(u32 vaddr);
 //拷贝页目录
 page_entry_t *copy_pde();
+
+//释放页目录
+void free_pde();
+
 //系统调用brk
 //最大值修改到addr这里
 int32 sys_brk(void *addr);
