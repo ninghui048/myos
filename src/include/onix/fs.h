@@ -3,7 +3,6 @@
 
 #include <onix/types.h>
 #include <onix/list.h>
-// #include <onix/stat.h>
 
 
 #define BLOCK_SIZE 1024 // 块大小
@@ -15,7 +14,15 @@
 #define IMAP_NR 8     //inode 位图块 最大值
 #define ZMAP_NR 8     //块位图块，最大值 
 
-#define BLOCK_BITS (BLOCK_SIZE * 8) // 块位图大小
+#define BLOCK_BITS (BLOCK_SIZE * 8)                      // 块位图大小
+#define BLOCK_INODES (BLOCK_SIZE / sizeof(inode_desc_t)) // 块 inode 数量
+#define BLOCK_DENTRIES (BLOCK_SIZE / sizeof(dentry_t))   // 块 dentry 数量
+#define BLOCK_INDEXES (BLOCK_SIZE / sizeof(u16))         // 块索引数量
+
+#define DIRECT_BLOCK (7)                                               // 直接块数量
+#define INDIRECT1_BLOCK BLOCK_INDEXES                                  // 一级间接块数量
+#define INDIRECT2_BLOCK (INDIRECT1_BLOCK * INDIRECT1_BLOCK)            // 二级间接块数量
+#define TOTAL_BLOCK (DIRECT_BLOCK + INDIRECT1_BLOCK + INDIRECT2_BLOCK) // 全部块数量
 
 
 // inode描述符
@@ -30,7 +37,7 @@ typedef struct inode_desc_t
     u16 zone[9];  //直接[0-6]间接[7],二级简介[8]
 }inode_desc_t;
 
-//
+//内存中的inode
 typedef struct inode_t
 {
     inode_desc_t * desc;      //inode 描述符
@@ -92,6 +99,14 @@ void bfree(dev_t dev,idx_t idx);
 idx_t ialloc(dev_t dev);
 //释放一个文件系统 inode
 void ifree(dev_t dev,idx_t idx);
+
+// 获取 inode 第 block 块的索引值
+// 如果不存在 且 create 为 true，则创建
+idx_t bmap(inode_t *inode, idx_t block, bool create);
+
+inode_t *get_root_inode();          // 获取根目录 inode
+inode_t *iget(dev_t dev, idx_t nr); // 获得设备 dev 的 nr inode
+void iput(inode_t *inode);          // 释放 inode
 
 
 // #define MAXNAMELEN 64

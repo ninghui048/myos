@@ -10,6 +10,7 @@
 #include<onix/list.h>
 #include<onix/global.h>
 #include<onix/arena.h>
+#include<onix/fs.h>
 
 #define LOGK(fmt,args...) DEBUGK(fmt,##args)
 //任务数量
@@ -275,6 +276,8 @@ static task_t *task_create(target_t target,const char * name, u32 priority,u32 u
     task->pde = KERNEL_PAGE_DIR;
     //避免栈写到PCB里，设置一个界限可以比较的值
     //检测栈溢出
+    task->iroot = get_root_inode();
+    task->ipwd = get_root_inode();
     task->magic = ONIX_MAGIC;
     return task;
 }

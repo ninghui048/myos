@@ -118,17 +118,20 @@ static void mount_root()
 
     //读取根文件系统超级快
     root = read_super(device->dev);
-    device = device_find(DEV_IDE_PART,1);
-    assert(device);
+    root->iroot = iget(device->dev,1);//获得根目录inode
+    root->imount = iget(device->dev,1);//根目录挂载inode
+    
+    idx_t idx = 0;
+    inode_t * inode = iget(device->dev,1);
 
-    super_block_t * super = read_super(device->dev);
+    //直接快
+    idx = bmap(inode,3,true);
+    //一级间接块
+    idx = bmap(inode,7+7,true);
+    //二级间接
+    idx = bmap(inode,7+512*3+510,true);
 
-    idx_t idx = ialloc(super->dev);
-    ifree(super->dev,idx);
-
-    idx = balloc(super->dev);
-    bfree(super->dev,idx);
-
+    iput(inode);
 }
 
 

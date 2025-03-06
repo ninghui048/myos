@@ -215,6 +215,7 @@ buffer_t *getblk( dev_t dev, idx_t block)
     buffer_t *buf = get_from_hash_table( dev, block);
     if (buf)
     {
+        assert(buf->valid) ;
         // buf->count++;
         return buf;
     }
