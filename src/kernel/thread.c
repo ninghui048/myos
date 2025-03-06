@@ -62,8 +62,6 @@ void init_thread()
 {
     char temp[100];//为了栈顶有足够的空间
     
-    set_interrupt_state(true);//开中断
-    test();
     task_to_user_mode(user_init_thread);
 }
 
