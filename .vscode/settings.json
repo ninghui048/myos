@@ -26,6 +26,8 @@
         "list.h": "c",
         "arena.h": "c",
         "debug.h": "c",
-        "string.h": "c"
+        "string.h": "c",
+        "bitmap.h": "c",
+        "fs.h": "c"
     }
 }

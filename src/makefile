@@ -78,6 +78,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/arena.o    \
 	$(BUILD)/kernel/ide.o    \
 	$(BUILD)/fs/super.o    \
+	$(BUILD)/fs/bmap.o    \
 	$(BUILD)/lib/vsprintf.o    \
 	$(BUILD)/lib/fifo.o    \
 	$(BUILD)/lib/bitmap.o    \

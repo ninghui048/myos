@@ -77,7 +77,7 @@ super_block_t *read_super(dev_t dev)
     for (int i = 0; i < super->desc->imap_blocks; i++)
     {
         assert(i<IMAP_NR);
-        if ((super->imaps[i]==bread(dev,idx)))
+        if ((super->imaps[i]=bread(dev,idx)))
             idx ++;
         else
             break;
@@ -86,7 +86,7 @@ super_block_t *read_super(dev_t dev)
     for (int i = 0; i < super->desc->zmap_blocks; i++)
     {
         assert(i<ZMAP_NR);
-        if ((super->zmaps[i]==bread(dev,idx)))
+        if ((super->zmaps[i]=bread(dev,idx)))
             idx ++;
         else
             break;
@@ -116,8 +116,19 @@ static void mount_root()
     device_t *device = device_find(DEV_IDE_PART,0);
     assert(device);
 
-    //读取文件系统超级快
+    //读取根文件系统超级快
     root = read_super(device->dev);
+    device = device_find(DEV_IDE_PART,1);
+    assert(device);
+
+    super_block_t * super = read_super(device->dev);
+
+    idx_t idx = ialloc(super->dev);
+    ifree(super->dev,idx);
+
+    idx = balloc(super->dev);
+    bfree(super->dev,idx);
+
 }
 
 

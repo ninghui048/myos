@@ -316,31 +316,37 @@ void brelse(buffer_t *buf)
 {
     if (!buf)
         return;
-    // int ret = bwrite(buf);
-
-    buf->count--;
-    assert(buf->count >= 0);
-    // if (buf->count) // 还有人用，直接返回
-    //     return ret;
-    if(!buf->count)
-    {
-        if(buf->rnode.next)
-        {
-            list_remove(&buf->rnode);
-        }
-        list_push(&free_list,&buf->rnode);
-    }
     if(buf->dirty)
     {
         bwrite(buf);
     }
+    // int ret = bwrite(buf);
+
+    buf->count--;
+    assert(buf->count >= 0);
+
+    if (buf->count) // 还有人用，直接返回
+        return ;
+
+    // if(!buf->count)
+    // {
+    //     if(buf->rnode.next)
+    //     {
+    //         list_remove(&buf->rnode);
+    //     }
+    //     list_push(&free_list,&buf->rnode);
+    // }
+    // if(buf->dirty)
+    // {
+    //     bwrite(buf);
+    // }
 
 
-    // assert(!buf->rnode.next);
-    // assert(!buf->rnode.prev);
+    assert(!buf->rnode.next);
+    assert(!buf->rnode.prev);
 
     // bdesc_t *desc = buf->desc;
-    // list_push(&desc->idle_list, &buf->rnode);
+    list_push(&free_list, &buf->rnode);
 
     if (!list_empty(&wait_list))
     {
