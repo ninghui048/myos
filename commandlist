@@ -8,15 +8,16 @@ dd if=boot.bin of=master.img bs=512 count=1 conv=notrunc
 ata0-master: type=disk, path="master.img", mode=flat
 [启动bochs]
 bochs -q
+[硬盘分区]
+fdisk ../build/master.img
+[挂载磁盘]
+sudo losetup /dev/loop0 --partscan ../build/master.img
+[查看分区]
+lsblk
+[取消挂载]
+sudo losetup -d /dev/loop0
 
-00000000000i[      ] reading configuration from ../bochs/bochsrc.grub
-00000000000p[      ] >>PANIC<< reading from ../bochs/bochsrc.grub failed
-00000000000e[SIM   ] notify called, but no bxevent_callback function is registered
-00000000000e[SIM   ] notify called, but no bxevent_callback function is registered
-========================================================================
-Bochs is exiting with the following message:
-[      ] reading from ../bochs/bochsrc.grub failed
-========================================================================
-00000000000i[SIM   ] quit_sim called with exit code 1
-make: *** [makefile:154: bochsb] Error 1
-
+[分区信息备份]
+sfdisk -d /dev/... > master.sfdisk
+[有分区信息可以直接对磁盘进行分区]
+sfdisk /dev/... < master.sfdisk

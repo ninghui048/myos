@@ -13,7 +13,7 @@
 
 #define IDE_TYPE_PIO 0  // Programming Input Output
 #define IDE_TYPE_UDMA 1 // Ultra DMA
-
+//主引导扇区里的16个字节
 typedef struct part_entry_t
 {
     u8 bootable;             // 引导标志
@@ -27,14 +27,14 @@ typedef struct part_entry_t
     u32 start;               // 分区起始物理扇区号 LBA
     u32 count;               // 分区占用的扇区数
 } _packed part_entry_t;
-
+//主引导扇区内容
 typedef struct boot_sector_t
 {
     u8 code[446];
     part_entry_t entry[4];
     u16 signature;
 } _packed boot_sector_t;
-
+//分区的信息
 typedef struct ide_part_t
 {
     char name[8];            // 分区名称

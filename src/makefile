@@ -106,7 +106,8 @@ $(BUILD)/system.map:$(BUILD)/kernel.bin
 $(BUILD)/master.img:$(BUILD)/boot/boot.bin \
 	$(BUILD)/boot/loader.bin \
 	$(BUILD)/system.bin \
-	$(BUILD)/system.map 
+	$(BUILD)/system.map \
+	$(SRC)/utils/master.sfdisk
 
 	yes|bximage -q -mode=create -hd=16 -sectsize=512 -imgmode=flat $@
 # 将boot.bin 写入主引导扇区
@@ -117,7 +118,8 @@ $(BUILD)/master.img:$(BUILD)/boot/boot.bin \
 	test -n "$$(find $(BUILD)/system.bin -size -100k)"
 # 将system.bin 写入硬盘
 	dd if=$(BUILD)/system.bin of=$@ bs=512 count=200 seek=10 conv=notrunc
-
+# 对硬盘进行分区
+	sfdisk $@ < $(SRC)/utils/master.sfdisk
 
 
 
