@@ -77,6 +77,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/keyboard.o    \
 	$(BUILD)/kernel/arena.o    \
 	$(BUILD)/kernel/ide.o    \
+	$(BUILD)/fs/super.o    \
 	$(BUILD)/lib/vsprintf.o    \
 	$(BUILD)/lib/fifo.o    \
 	$(BUILD)/lib/bitmap.o    \
@@ -103,42 +104,12 @@ $(BUILD)/system.bin:$(BUILD)/kernel.bin
 $(BUILD)/system.map:$(BUILD)/kernel.bin
 	nm $< | sort > $@
 
-
-# 写入硬盘
-$(BUILD)/master.img:$(BUILD)/boot/boot.bin \
-	$(BUILD)/boot/loader.bin \
-	$(BUILD)/system.bin \
-	$(BUILD)/system.map \
-	$(SRC)/utils/master.sfdisk
-
-	yes|bximage -q -mode=create -hd=16 -sectsize=512 -imgmode=flat $@
-# 将boot.bin 写入主引导扇区
-	dd if=$(BUILD)/boot/boot.bin of=$@ bs=512 count=1 conv=notrunc
-# 将loader.bin 写入硬盘
-	dd if=$(BUILD)/boot/loader.bin of=$@ bs=512 count=4 seek=2 conv=notrunc
-# 测试 system.bin 小于100k,否则修改下面的count
-	test -n "$$(find $(BUILD)/system.bin -size -100k)"
-# 将system.bin 写入硬盘
-	dd if=$(BUILD)/system.bin of=$@ bs=512 count=200 seek=10 conv=notrunc
-# 对硬盘进行分区
-	sfdisk $@ < $(SRC)/utils/master.sfdisk
+include utils/image.mk
+include utils/cdrom.mk
+include utils/cmd.mk
 
 
 
-
-
-$(BUILD)/slave.img:
-# 创建一个32M的硬盘镜像
-	yes|bximage -q -mode=create -hd=32 -sectsize=512 -imgmode=flat $@
-
-IMAGES:=$(BUILD)/master.img $(BUILD)/slave.img
-
-
-image: $(IMAGES)
-
-
-.PHONY:test
-test:$(BUILD)/master.img
 
 
 # 清理文件
@@ -148,45 +119,3 @@ clean:
 	rm -rf $(BUILD)
 	rm -rf *.img
 
-# 启动bochs
-.PHONY:bochs
-bochs:$(IMAGES)
-	bochs -q -f ../bochs/bochsrc -unlock
-
-.PHONY:bochsg
-bochsg:$(IMAGES)
-	bochs-gdb -q -f ../bochs/bochsrc.grub -unlock
-
-
-
-
-QEMU:= qemu-system-i386                 #虚拟机
-QEMU+= -m 32M                           #内存
-QEMU+= -audiodev pa,id=hda              #音频设备
-QEMU+= -machine pcspk-audiodev=hda      #pcspeaker设备
-QEMU+= -rtc base=localtime              #设置本地时间
-QEMU+= -drive file=$(BUILD)/master.img,if=ide,index=0,media=disk,format=raw #主硬盘
-QEMU+= -drive file=$(BUILD)/slave.img,if=ide,index=1,media=disk,format=raw  #从硬盘
-
-
-QEMU_DISK:=-boot c
-	
-QEMU_DEBUG:= -s -S
-
-.PHONY:qemu
-qemu:$(IMAGES)
-	$(QEMU) $(QEMU_DISK) 
-
-.PHONY:qemug
-qemug:$(IMAGES)
-	$(QEMU) $(QEMU_DISK) $(QEMU_DEBUG)
-
-
-
-
-# 转化为虚拟机可以运行的
-$(BUILD)/master.vmdk:$(BUILD)/master.img
-	qemu-img convert -O vmdk $< $@
-
-.PHONY:vmdk
-vmdk:$(BUILD)/master.vmdk

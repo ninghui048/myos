@@ -16,6 +16,7 @@ extern void keyboard_init();
 extern void tss_init();
 extern void ide_init();
 extern void buffer_init();
+extern void super_init();
 // extern void gdt_init();
 // extern void set_alarm();
 // extern void memory_test();
@@ -40,7 +41,8 @@ void kernel_init()
     task_init();
     syscall_init();
     // list_test();
-    
+    super_init();
+
     set_interrupt_state(true);
    
     

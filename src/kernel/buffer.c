@@ -30,7 +30,7 @@ static list_t hash_table[HASH_COUNT];//哈希表
 // 哈希函数
 u32 hash(dev_t dev, idx_t block)
 {
-    return (dev ^ block) & HASH_COUNT;
+    return (dev ^ block) % HASH_COUNT;
 }
 
 // static bdesc_t *desc_get(int size)

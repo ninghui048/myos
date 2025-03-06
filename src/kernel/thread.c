@@ -68,14 +68,9 @@ void init_thread()
 void test_thread()
 {
     set_interrupt_state(true);
-    u32 counter = 0;
-    test();
-    // LOGK("test finished of task %d\n",getpid());
     while (true)
     {
-        // printf("test thread %d %d %d...\n",getpid(),getppid(),counter++);
-        // LOGK("test task %d...\n",counter++);
-        // BMB;
+        test();
         sleep(10);
     }
     

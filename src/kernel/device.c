@@ -183,8 +183,7 @@ void device_request(dev_t dev, void *buf, u8 count, idx_t idx, int flags, u32 ty
     request_t *req = kmalloc(sizeof(request_t));
     // memset(req, 0, sizeof(request_t));
 
-    // req->dev = device->dev;
-    req->dev = dev;
+    req->dev = device->dev;
     req->buf = buf;
     req->count = count;
     req->idx = offset;
