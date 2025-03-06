@@ -21,7 +21,7 @@
 #define PDE_MASK 0xFFC00000
 
 //内核虚拟内存存放地址
-#define KERNEL_MAP_BITS 0x4000
+#define KERNEL_MAP_BITS 0x6000
 
 //内核内存大小1M * 4 * 2 = 8M
 // #define KERNEL_MEMORY_SIZE (0x100000 * sizeof(KERNEL_PAGE_TABLE))
@@ -491,7 +491,7 @@ page_entry_t *copy_pde()
 
     page_entry_t *dentry = NULL;
 
-    for (size_t didx = 2; didx < 1023; didx++)
+    for (size_t didx = (sizeof(KERNEL_PAGE_TABLE)/4); didx < 1023; didx++)
     {
         dentry = &pde[didx];
         if (!dentry->present)
@@ -567,7 +567,7 @@ int32 sys_brk(void *addr)
     task_t *task = running_task();
     assert(task->uid != KERNEL_USER);
 
-    assert(KERNEL_MEMORY_SIZE<brk<USER_STACK_BOTTOM);
+    assert(KERNEL_MEMORY_SIZE<=brk&&brk<USER_STACK_BOTTOM);
 
     u32 old_brk = task->brk;
     // 原来的 > 现在的，释放
@@ -619,7 +619,7 @@ void page_fault(
     page_error_code_t *code = (page_error_code_t *)&error;
     task_t *task = running_task();
 
-    assert(KERNEL_MEMORY_SIZE <= vaddr<USER_STACK_BOTTOM);
+    assert(KERNEL_MEMORY_SIZE <= vaddr&&vaddr<USER_STACK_TOP);
 
 
     if(code->present)

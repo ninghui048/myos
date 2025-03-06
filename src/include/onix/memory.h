@@ -5,8 +5,18 @@
 #define PAGE_SIZE 0x1000    //一页4KB
 #define MEMORY_BASE 0x100000//1MB,可用内存开始位置 
 
-//内核占用的内存大小 8M
-#define KERNEL_MEMORY_SIZE 0x800000
+//内核占用的内存大小 8M * 2 = 16M
+#define KERNEL_MEMORY_SIZE 0x1000000
+//内核缓存地址
+#define KERNEL_BUFFER_MEM 0x800000
+//内核缓存大小
+#define KERNEL_BUFFER_SIZE 0x400000
+//内核虚拟磁盘地址
+#define KERNEL_RAMDISK_MEM (KERNEL_BUFFER_MEM+KERNEL_BUFFER_SIZE)
+//内核虚拟磁盘大小
+#define KERNEL_RANDISK_SIZE 0x400000
+
+
 //用户栈顶地址 128M
 #define USER_STACK_TOP 0x8000000
 
@@ -22,6 +32,8 @@
 static u32 KERNEL_PAGE_TABLE[]={
     0x2000,
     0x3000,
+    0x4000,
+    0x5000,
 };
 
 

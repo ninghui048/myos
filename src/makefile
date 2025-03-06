@@ -72,6 +72,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/time.o    \
 	$(BUILD)/kernel/rtc.o    \
 	$(BUILD)/kernel/memory.o    \
+	$(BUILD)/kernel/buffer.o    \
 	$(BUILD)/kernel/gate.o    \
 	$(BUILD)/kernel/keyboard.o    \
 	$(BUILD)/kernel/arena.o    \

@@ -365,7 +365,7 @@ int ide_pio_write(ide_disk_t *disk, void *buf, u8 count, idx_t lba)
             task_block(task,NULL,TASK_BLOCKED);
         }
         LOGK("write sector wait 1s pid %d\n",task->pid);
-        task_sleep(100);
+
         ide_busy_wait(ctrl,IDE_SR_NULL);
         // 阻塞自己等待中断的到来，等待磁盘准备数据
         // ctrl->waiter = task;
