@@ -13,3 +13,4 @@ build
 bochs/src
 bochs/pkg
 docs/*
+build/kernel.bin

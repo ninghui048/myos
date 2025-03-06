@@ -12,8 +12,8 @@
 #define MINIX1_MAGIC 0x137f //文件系统魔术
 #define NAME_LEN 14         //文件名长度
 //最大支持的IMAP位图和块位图
-#define IMAP_NR 8
-#define ZMAP_NR 8
+#define IMAP_NR 8     //inode 位图块 最大值
+#define ZMAP_NR 8     //块位图块，最大值 
 
 
 // inode描述符
@@ -28,7 +28,23 @@ typedef struct inode_desc_t
     u16 zone[9];  //直接[0-6]间接[7],二级简介[8]
 }inode_desc_t;
 
-// 超级快
+//
+typedef struct inode_t
+{
+    inode_desc_t * desc;      //inode 描述符
+    struct buffer_t *buf;     //inode 描述符对应的buf
+    dev_t dev;                //设备号
+    idx_t nr;                 //i节点号
+    u32 count;                //引用数量
+    time_t atime;             //访问时间
+    time_t ctime;             //创建时间
+    list_node_t node;         //链表结点
+    dev_t mount ;             //安装设备
+}inode_t;
+
+
+
+// 超级快，超级块描述符
 typedef struct  super_desc_t
 {
     u16 inode;         //节点数
@@ -41,6 +57,21 @@ typedef struct  super_desc_t
     u16 magic;         //文件系统魔术
 }super_desc_t;
 
+//内存中的超级块
+typedef struct  super_block_t
+{
+    super_desc_t *desc;              //超级块描述符
+    struct  buffer_t *buf;           //超级块描述符缓冲
+    struct  buffer_t *imaps[IMAP_NR];//inode位图缓冲
+    struct  buffer_t *zmaps[ZMAP_NR];//块位图缓冲
+    dev_t dev;                       //设备号
+    list_t inode_list;               //使用中的inode链表
+    inode_t * iroot;                 //根目录inode
+    inode_t *imount;                 //安装到的inode
+}super_block_t;
+
+
+
 //文件名和对应的存放数据的i节点
 typedef struct  dentry_t
 {
@@ -48,6 +79,8 @@ typedef struct  dentry_t
     char name[NAME_LEN];  //文件名
 }dentry_t;
 
+super_block_t *get_super(dev_t dev);  // 获得 dev 对应的超级块
+super_block_t *read_super(dev_t dev); // 读取 dev 对应的超级块
 
 
 // #define MAXNAMELEN 64

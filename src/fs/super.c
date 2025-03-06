@@ -11,68 +11,130 @@
 
 #define LOGK(fmt, args...) DEBUGK(fmt, ##args)
 
-// #define SUPER_NR 16
+#define SUPER_NR 16
 
-// static super_t super_table[SUPER_NR]; // 超级块表
-// static super_t *root;                 // 根文件系统超级块
+static super_block_t super_table[SUPER_NR]; // 超级块表
+static super_block_t *root;                 // 根文件系统超级块
+
+// 从超级块表中查找一个空闲块
+super_block_t *get_free_super()
+{
+    for (size_t i = 0; i < SUPER_NR; i++)
+    {
+        super_block_t *sb = &super_table[i];
+        if (sb->dev == EOF)
+        {
+            // assert(super->count == 0);
+            return sb;
+        }
+    }
+    panic("no more super block!!!");
+}
+
+// 获得设备 dev 的超级块
+super_block_t *get_super(dev_t dev)
+{
+    for (size_t i = 0; i < SUPER_NR; i++)
+    {
+        super_block_t *sb = &super_table[i];
+        // if (sb->type == FS_TYPE_NONE)
+        //     continue;
+        if (sb->dev == dev)
+        {
+            return sb;
+        }
+    }
+    return NULL;
+}
+// 读设备 dev 的超级块
+super_block_t *read_super(dev_t dev)
+{
+    super_block_t *super = get_super(dev);
+    if (super)
+    {
+        // super->count++;
+        return super;
+    }
+
+    LOGK("Reading super block of device %d\n", dev);
+
+    // 获得空闲超级块
+    super = get_free_super();
+    // super->count++;
+    //读取超级块
+    buffer_t *buf = bread(dev,1);
+    super->buf = buf;
+    super->desc = (super_desc_t*)buf->data;
+    super->dev = dev;
+    assert(super->desc->magic == MINIX1_MAGIC);
+
+    memset(super->imaps,0,sizeof(super->imaps));
+    memset(super->zmaps,0,sizeof(super->zmaps));
+    //读取inode位图
+    //0 引导块，1超级块
+    int idx = 2; //块位图从第2块开始
+
+    for (int i = 0; i < super->desc->imap_blocks; i++)
+    {
+        assert(i<IMAP_NR);
+        if ((super->imaps[i]==bread(dev,idx)))
+            idx ++;
+        else
+            break;
+    }
+    //读取块位图
+    for (int i = 0; i < super->desc->zmap_blocks; i++)
+    {
+        assert(i<ZMAP_NR);
+        if ((super->zmaps[i]==bread(dev,idx)))
+            idx ++;
+        else
+            break;
+    }
+    return super;
+    
+
+    // for (size_t i = 1; i < FS_TYPE_NUM; i++)
+    // {
+    //     fs_op_t *op = fs_get_op(i);
+    //     if (!op)
+    //         continue;
+    //     if (op->super(dev, super) == EOK)
+    //     {
+    //         return super;
+    //     }
+    // }
+
+    // put_super(super);
+    // return NULL;
+}
+//挂载根文件系统
+static void mount_root()
+{
+    LOGK("Mount root file system...\n");
+    //这里假设主硬盘的第一个分区时跟文件系统
+    device_t *device = device_find(DEV_IDE_PART,0);
+    assert(device);
+
+    //读取文件系统超级快
+    root = read_super(device->dev);
+}
 
 
 
 void super_init()
 {
-    device_t *device = device_find(DEV_IDE_PART,0);
-    assert(device);
-
-    //boot
-    buffer_t * boot = bread(device->dev,0);
-    //super
-    buffer_t * super = bread(device->dev,1);
-
-    super_desc_t *sb = (super_desc_t*)super->data;
-    assert(sb->magic==MINIX1_MAGIC);
-
-    //读inode的位图
-    buffer_t * imap = bread(device->dev,2);
-    //块位图
-    buffer_t * zmap = bread(device->dev,2 + sb->imap_blocks);
-
-    // 读取第一个inode块,根目录
-    buffer_t * buf1 = bread(device->dev,2 + sb->imap_blocks + sb->zmap_blocks);
-    inode_desc_t *inode = (inode_desc_t*) buf1->data;
-    // 读取直接块zone[0]的数据
-    buffer_t *buf2 = bread(device->dev,inode->zone[0]);
-    // 读取目录信息
-    dentry_t *dir = (dentry_t * )buf2->data;
-    inode_desc_t *helloi = NULL;
-    // 迭代buffer的数据区,找到hello.txt
-    while (dir->nr)
+    for(size_t i =0;i<SUPER_NR;++i)
     {
-        LOGK("inode %04d,name %s\n",dir->nr,dir->name);
-        if(!strcmp(dir->name,"hello.txt")) // 如果相等
-        {
-            helloi = &((inode_desc_t * )buf1->data)[dir->nr-1];
-            strcpy(dir->name,"world.txt");
-            buf2->dirty = true;
-            bwrite(buf2);
-        }
-        dir ++ ;
+        super_block_t *sb = &super_table[i];
+        sb->dev = EOF;
+        sb->desc = NULL;
+        sb->buf = NULL;
+        sb->iroot = NULL;
+        sb->imount = NULL;
+        list_init(&sb->inode_list);
     }
-    // 读hello.txt的数据
-    buffer_t *buf3 = bread(device->dev,helloi->zone[0]);
-    LOGK("content %s",buf3->data);
-    // 写入数据
-    strcpy(buf3->data,"This is modified content!!!\n");
-    buf3->dirty = true;
-    bwrite(buf3);
-
-    helloi->size = strlen(buf3->data);
-    // inode 置为dirty
-    buf1->dirty = true;
-    // 写回
-    bwrite(buf1);
-
-    
-
+    mount_root();
 }
 
 
@@ -90,37 +152,7 @@ void super_init()
 
 
 
-// 从超级块表中查找一个空闲块
-// super_t *get_free_super()
-// {
-//     for (size_t i = 0; i < SUPER_NR; i++)
-//     {
-//         super_t *super = &super_table[i];
-//         if (super->type == FS_TYPE_NONE)
-//         {
-//             assert(super->count == 0);
-//             return super;
-//         }
-//     }
-//     panic("no more super block!!!");
-// }
 
-// // 获得设备 dev 的超级块
-// super_t *get_super(dev_t dev)
-// {
-//     for (size_t i = 0; i < SUPER_NR; i++)
-//     {
-//         super_t *super = &super_table[i];
-//         if (super->type == FS_TYPE_NONE)
-//             continue;
-
-//         if (super->dev == dev)
-//         {
-//             return super;
-//         }
-//     }
-//     return NULL;
-// }
 
 // void put_super(super_t *super)
 // {
@@ -137,36 +169,7 @@ void super_init()
 //     brelse(super->buf);
 // }
 
-// // 读设备 dev 的超级块
-// super_t *read_super(dev_t dev)
-// {
-//     super_t *super = get_super(dev);
-//     if (super)
-//     {
-//         super->count++;
-//         return super;
-//     }
 
-//     LOGK("Reading super block of device %d\n", dev);
-
-//     // 获得空闲超级块
-//     super = get_free_super();
-//     super->count++;
-
-//     for (size_t i = 1; i < FS_TYPE_NUM; i++)
-//     {
-//         fs_op_t *op = fs_get_op(i);
-//         if (!op)
-//             continue;
-//         if (op->super(dev, super) == EOK)
-//         {
-//             return super;
-//         }
-//     }
-
-//     put_super(super);
-//     return NULL;
-// }
 
 // // 挂载根文件系统
 // static void mount_root()
