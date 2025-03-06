@@ -145,23 +145,25 @@ void task_sleep(u32 ms)
     current->ticks = jiffies + ticks;
 
     //从睡眠链表找到比道歉任务唤醒时间点更晚的任务,进行插入排序
-    list_t * list = &sleep_list;
-    list_node_t *anchor = &list->tail;
+    // list_t * list = &sleep_list;
+    // list_node_t *anchor = &list->tail;
 
-    for(list_node_t*ptr = list->head.next;ptr!=&list->tail;ptr=ptr->next)
-    {
-        task_t * task = element_entry(task_t,node,ptr);
-        if(task->ticks>current->ticks)
-        {
-            anchor = ptr;
-            break;
-        }
-    }
-    //没有被阻塞才可以睡眠
-    assert(current->node.next == NULL);
-    assert(current->node.prev == NULL);
-    //插入链表
-    list_insert_before(anchor,&current->node);
+    // for(list_node_t*ptr = list->head.next;ptr!=&list->tail;ptr=ptr->next)
+    // {
+    //     task_t * task = element_entry(task_t,node,ptr);
+    //     if(task->ticks>current->ticks)
+    //     {
+    //         anchor = ptr;
+    //         break;
+    //     }
+    // }
+    // //没有被阻塞才可以睡眠
+    // assert(current->node.next == NULL);
+    // assert(current->node.prev == NULL);
+    // //插入链表
+    // list_insert_before(anchor,&current->node);
+    list_insert_sort(&sleep_list,&current->node,element_node_offset(task_t,node,ticks));
+
     //阻塞状态是睡眠
     current->state = TASK_SLEEPING;
     //调度其他任务
@@ -524,9 +526,9 @@ void task_init()
  
     idle_task = task_create(idle_thread,"idle",1,KERNEL_USER);
     task_create(init_thread,"init",5,NORMAL_USER);
-    task_create(test_thread,"test",5,KERNEL_USER);
-    task_create(test_thread,"test",5,KERNEL_USER);
-    task_create(test_thread,"test",5,KERNEL_USER);
+    task_create(test_thread,"test",5,1);
+    task_create(test_thread,"test",5,5);
+    task_create(test_thread,"test",5,3);
 }
 
 // #define PAGE_SIZE 0x1000

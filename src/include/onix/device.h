@@ -68,7 +68,7 @@ typedef struct device_t
     dev_t parent;        // 父设备号
     void *ptr;           // 设备指针
     list_t request_list; // 块设备请求链表
-    // bool direct;         // 磁盘寻道方向
+    bool direct;         // 磁盘寻道方向
 
     // 设备控制
     int (*ioctl)(void *dev, int cmd, void *args, int flags);

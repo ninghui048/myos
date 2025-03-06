@@ -6,8 +6,10 @@
 #define element_offset(type, member) (u32)(&((type *)0)->member)
 //通过node的指针求task的指针
 #define element_entry(type, member, ptr) (type *)((u32)ptr - element_offset(type, member))
-// #define element_node_offset(type, node, key) ((int)(&((type *)0)->key) - (int)(&((type *)0)->node))
-// #define element_node_key(node, offset) *(int *)((int)node + offset)
+// 求node和key的offset
+#define element_node_offset(type, node, key) ((int)(&((type *)0)->key) - (int)(&((type *)0)->node))
+//从node 得到 key
+#define element_node_key(node, offset) *(int *)((int)node + offset)
 
 // 链表结点
 typedef struct list_node_t
