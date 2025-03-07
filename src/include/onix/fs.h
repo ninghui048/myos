@@ -99,11 +99,22 @@ typedef struct  super_block_t
 
 
 //文件名和对应的存放数据的i节点
+//文件目录结构
 typedef struct  dentry_t
 {
     u16 nr;               //i 节点
     char name[NAME_LEN];  //文件名
 }dentry_t;
+
+typedef struct file_t
+{
+    inode_t *inode; // 文件 inode
+    u32 count;      // 引用计数
+    off_t offset;   // 文件偏移
+    int flags;      // 文件标记
+    int mode;       // 文件模式
+} file_t;
+
 
 super_block_t *get_super(dev_t dev);  // 获得 dev 对应的超级块
 super_block_t *read_super(dev_t dev); // 读取 dev 对应的超级块
@@ -143,7 +154,8 @@ int inode_write(inode_t *inode, char *buf, u32 len, off_t offset);
 void inode_truncate(inode_t *inode);
 // #define MAXNAMELEN 64
 
-
+file_t *get_file();
+void put_file(file_t *file);
 
 
 // enum
@@ -216,13 +228,7 @@ void inode_truncate(inode_t *inode);
 //     char name[MAXNAMELEN];
 // } dentry_t;
 
-// typedef struct file_t
-// {
-//     inode_t *inode; // 文件 inode
-//     u32 count;      // 引用计数
-//     off_t offset;   // 文件偏移
-//     int flags;      // 文件标记
-// } file_t;
+
 
 // typedef dentry_t dirent_t;
 

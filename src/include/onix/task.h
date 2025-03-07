@@ -9,6 +9,7 @@
 #define NORMAL_USER 1000
 //任务名字长度
 #define TASK_NAME_LEN 16
+#define TASK_FILE_NR 16
 
 typedef void target_t();
 
@@ -45,6 +46,7 @@ typedef struct task_t
     struct inode_t *ipwd;    //进程当前目录inode program work directory
     struct inode_t *iroot;   //进程根目录inode
     u16 umask;               //进程用户权限
+    struct file_t *files[TASK_FILE_NR];  //进程文件表
     u32 magic;               //内核魔术，用于检测栈溢出
 }task_t;
 

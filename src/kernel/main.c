@@ -18,6 +18,7 @@ extern void ide_init();
 extern void buffer_init();
 extern void super_init();
 extern void inode_init();
+extern void file_init();
 // extern void gdt_init();
 // extern void set_alarm();
 // extern void memory_test();
@@ -43,6 +44,7 @@ void kernel_init()
     task_init();
 
     buffer_init();
+    file_init();
     inode_init();
     super_init();
 
