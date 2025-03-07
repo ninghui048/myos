@@ -84,7 +84,12 @@ int32 brk(void *addr)
     return _syscall1(SYS_NR_BRK,(u32)addr);
 }
 
-int32 write(fd_t fd,char *buf,u32 len)
+int read(fd_t fd,char *buf,int len)
+{
+    return _syscall3(SYS_NR_READ,fd,(u32)buf,len);
+}
+
+int write(fd_t fd,char *buf,int len)
 {
     return _syscall3(SYS_NR_WRITE,fd,(u32)buf,len);
 }
@@ -101,6 +106,9 @@ void close(fd_t fd)
 {
     _syscall1(SYS_NR_CLOSE,(u32)fd);
 }
+
+
+
 
 int mkdir(char *pathname,int mode)
 {
