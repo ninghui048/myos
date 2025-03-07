@@ -215,8 +215,7 @@ buffer_t *getblk( dev_t dev, idx_t block)
     buffer_t *buf = get_from_hash_table( dev, block);
     if (buf)
     {
-        assert(buf->valid) ;
-        // buf->count++;
+        buf->count++;
         return buf;
     }
 
@@ -241,14 +240,18 @@ buffer_t *bread(dev_t dev, idx_t block)
     assert(buf != NULL);
     if (buf->valid)
     {
-        buf->count++;
         return buf;
     }
 
-    // lock_acquire(&buf->lock);
-    device_request(buf->dev,buf->data,BLOCK_SECS,buf->block*BLOCK_SECS,0,REQ_READ);
-    buf->dirty = false;
-    buf->valid = true;
+    lock_acquire(&buf->lock);
+    
+    if(!buf->valid)
+    {
+        device_request(buf->dev,buf->data,BLOCK_SECS,buf->block*BLOCK_SECS,0,REQ_READ);
+        buf->dirty = false;
+        buf->valid = true;
+    }
+    lock_release(&buf->lock);
     return buf;
 
     // if (!buf->valid)

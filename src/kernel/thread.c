@@ -6,6 +6,7 @@
 #include<onix/stdio.h>
 #include<onix/arena.h>
 #include<onix/stdlib.h>
+#include<onix/fs.h>
 // #include<onix/unistd.h>
 
 
@@ -30,27 +31,12 @@ void idle_thread()
 
 static void user_init_thread()
 {
+    fd_t fd = open("/world.txt",O_CREAT|O_RDWR,0755);
+    close(fd);
     u32 counter = 0;
     int status;
     while (true)
     {
-        // test();
-        // printf("init thread %d %d %d...\n",getpid(),getppid(),counter++);
-        
-        // pid_t pid = fork();
-
-        // if(pid)
-        // {
-        //     printf("fork after parent %d %d %d...\n",pid,getpid(),getppid());
-        //     // sleep(1000);
-        //     pid_t child = waitpid(pid,&status);
-        //     printf("wait pid %d status %d %d\n",child,status,time());
-        // }
-        // else{
-        //     printf("fork after child %d %d %d...\n",pid,getpid(),getppid());
-        //     // sleep(1000);
-        //     exit(0);
-        // }
         sleep(1000);
         // printk("task is in user mode %d\n",counter++);
     }

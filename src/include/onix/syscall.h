@@ -12,7 +12,10 @@ typedef enum syscall_t
     SYS_NR_EXIT=1,
     SYS_NR_FORK=2,
     SYS_NR_WRITE=4,
+    SYS_NR_OPEN=5,
+    SYS_NR_CLOSE=6,
     SYS_NR_WAITPID=7,
+    SYS_NR_CREAT=8,
     SYS_NR_LIINK=9,
     SYS_NR_UNLINK=10,
     SYS_NR_TIME=13,
@@ -45,6 +48,13 @@ pid_t fork(); // 复制进程
 int32 brk(void *addr);
 
 int32 write(fd_t fd,char *buf,u32 len);
+//打开
+fd_t open(char * filename,int flags,int mode);
+//创建普通文件
+fd_t creat(char *filename,int mode);
+//关闭
+void close(fd_t fd);
+
 
 int mkdir(char*pathname,int mode);
 int rmdir(char*pathname);
