@@ -69,12 +69,12 @@ void test_thread()
 {
     set_interrupt_state(true);
 
-    // test();
-    link("hello.txt","/world.txt");
-    unlink("hello.txt");
+    test();
+    // link("hello.txt","/world.txt");
+    // unlink("hello.txt");
     while (true)
     {
-        test();
+        // test();
         sleep(10);
     }
     
