@@ -99,6 +99,18 @@ int rmdir(char *pathname)
 }
 
 
+int link(char *oldname,char * newname)
+{
+    return _syscall2(SYS_NR_LIINK,(u32)oldname,(u32)newname);
+}
+int unlink(char *filename)
+{
+    return _syscall1(SYS_NR_UNLINK,(u32)filename);
+}
+
+
+
+
 time_t time()
 {
     return _syscall0(SYS_NR_TIME);

@@ -13,6 +13,8 @@ typedef enum syscall_t
     SYS_NR_FORK=2,
     SYS_NR_WRITE=4,
     SYS_NR_WAITPID=7,
+    SYS_NR_LIINK=9,
+    SYS_NR_UNLINK=10,
     SYS_NR_TIME=13,
     SYS_NR_GETPID=20,
     SYS_NR_MKDIR=39,
@@ -46,6 +48,10 @@ int32 write(fd_t fd,char *buf,u32 len);
 
 int mkdir(char*pathname,int mode);
 int rmdir(char*pathname);
+
+int link(char *oldname,char *newname);
+int unlink(char *filename);
+
 
 time_t time();
 
