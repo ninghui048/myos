@@ -1,12 +1,73 @@
-#include <onix/fs.h>
-#include <onix/buffer.h>
-#include <onix/stat.h>
-#include <onix/syscall.h>
-#include <onix/string.h>
-#include <onix/assert.h>
-#include <onix/debug.h>
+#include<onix/fs.h>
+#include<onix/buffer.h>
+#include<onix/stat.h>
+#include<onix/syscall.h>
+#include<onix/string.h>
+#include<onix/assert.h>
+#include<onix/debug.h>
+#include<onix/task.h>
 
 #define LOGK(fmt, args...) DEBUGK(fmt, ##args)
+
+#define P_EXEC IXOTH
+#define P_READ IROTH
+#define P_WRITE IWOTH
+
+static bool permission(inode_t *inode, u16 mask)
+{
+    u16 mode = inode->desc->mode;
+
+    if (!inode->desc->nlinks)
+        return false;
+
+    task_t *task = running_task();
+    if (task->uid == KERNEL_USER)
+        return true;
+
+    if (task->uid == inode->desc->uid)
+        mode >>= 6;
+    else if (task->gid == inode->desc->gid)
+        mode >>= 3;
+
+    if ((mode & mask & 0b111) == mask)
+        return true;
+    return false;
+}
+
+// 获取第一个分隔符
+char *strsep(const char *str)
+{
+    char *ptr = (char *)str;
+    while (true)
+    {
+        if (IS_SEPARATOR(*ptr))
+        {
+            return ptr;
+        }
+        if (*ptr++ == EOS)
+        {
+            return NULL;
+        }
+    }
+}
+
+// 获取最后一个分隔符
+char *strrsep(const char *str)
+{
+    char *last = NULL;
+    char *ptr = (char *)str;
+    while (true)
+    {
+        if (IS_SEPARATOR(*ptr))
+        {
+            last = ptr;
+        }
+        if (*ptr++ == EOS)
+        {
+            return last;
+        }
+    }
+}
 
 // 判断文件名是否相等
 static bool match_name(const char *name, const char *entry_name, char **next)
@@ -121,59 +182,115 @@ static buffer_t *add_entry(inode_t *dir, const char *name, dentry_t **result)
     };
 }
 
-#include <onix/task.h>
 
-void dir_test()
+
+
+//获取pathname对应的父目录inode
+inode_t * named(char * pathname,char ** next)
 {
+    inode_t *inode = NULL;
     task_t *task = running_task();
-    inode_t *inode = task->iroot;
-    inode->count++;
-    char *next = NULL;
+    //需要查找路径的位置
+    char *left = pathname;
+    //第一个是分隔符说明从根目录开始
+    if(IS_SEPARATOR(left[0]))
+    {
+        inode = task->iroot;
+        left++;
+    }
+    //否则当前目录
+    else if(left[0])
+    {
+        inode = task->ipwd;
+    }
+    else
+        return NULL;
+    
+    inode->count ++;
+
+    *next = left;
+    //没有子目录直接返回
+    if(!*left)
+    {
+        return inode;
+    }
+    //获取最右侧分隔符
+    char *right = strrsep(left);
+    //没有找到或者比left还要小，最左面，直接return
+    if (!right || right < left)
+    {
+        return inode;
+    }
+    //下面开始是文件名
+    right++;
+
+    
+    *next = left;
     dentry_t *entry = NULL;
     buffer_t *buf = NULL;
+    while (true)
+    {
+        buf = find_entry(&inode, left, next, &entry);
+        if (!buf)
+            goto failure;
 
-    buf = find_entry(&inode, "hello.txt", &next, &entry);
-    idx_t nr = entry->nr;
+        dev_t dev = inode->dev;
+        iput(inode);
+        inode = iget(dev, entry->nr);
+        //不是目录且没有权限失败
+        if (!ISDIR(inode->desc->mode) || !permission(inode, P_EXEC))
+            goto failure;
+
+        if (right == *next)
+            goto success;
+
+        left = *next;
+    }
+
+success:
     brelse(buf);
+    return inode;
 
-    buf = add_entry(inode, "world.txt", &entry);
-    entry->nr = nr;
-
-    inode_t *hello = iget(inode->dev, nr);
-    hello->desc->nlinks++;
-    hello->buf->dirty = true;
-
+failure:
+    brelse(buf);
     iput(inode);
-    iput(hello);
+    return NULL;
+}
+// 获取 pathname 对应的 inode
+inode_t *namei(char *pathname)
+{
+    char *next = NULL;
+    inode_t *dir = named(pathname, &next);
+    //父目录有没有，没有returnnull
+    if (!dir)
+        return NULL;
+    
+    if (!(*next))
+        return dir;
+
+    char *name = next;
+    dentry_t *entry = NULL;
+    buffer_t *buf = find_entry(&dir, name, &next, &entry);
+    if (!buf)
+    {
+        iput(dir);
+        return NULL;
+    }
+
+    inode_t *inode = iget(dir->dev, entry->nr);
+
+    iput(dir);
     brelse(buf);
+    return inode;
+}
+void dir_test()
+{
+    char pathname[] = "/";
+    char *name = NULL;
+    inode_t *inode = named(pathname,&name);
+    iput(inode);
 
-    // char pathname[] = "d1/d2/d3/d4";
-
-    // dev_t dev = inode->dev;
-    // char *name = pathname;
-
-    // buf = find_entry(&inode, name, &next, &entry);
-    // brelse(buf);
-
-    // iput(inode);
-    // inode = iget(dev, entry->nr);
-
-    // name = next;
-    // buf = find_entry(&inode, name, &next, &entry);
-    // brelse(buf);
-
-    // iput(inode);
-    // inode = iget(dev, entry->nr);
-
-    // name = next;
-    // buf = find_entry(&inode, name, &next, &entry);
-    // brelse(buf);
-
-    // iput(inode);
-    // inode = iget(dev, entry->nr);
-
-    // name = next;
-    // buf = find_entry(&inode, name, &next, &entry);
-    // brelse(buf);
-    // iput(inode);
+    inode = namei("/home/hello.txt");
+    LOGK("GET inode %d\n",inode->nr);
+    iput(inode);
 }
