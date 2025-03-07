@@ -94,6 +94,11 @@ int write(fd_t fd,char *buf,int len)
     return _syscall3(SYS_NR_WRITE,fd,(u32)buf,len);
 }
 
+int lseek(fd_t fd,off_t offset,int whence)
+{
+    return _syscall3(SYS_NR_LSEEK,fd,offset,whence);
+}
+
 fd_t open(char *filename,int flags,int mode)
 {
     return _syscall3(SYS_NR_OPEN,(u32)filename,(u32)flags,(u32)mode);
