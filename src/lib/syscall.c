@@ -99,6 +99,23 @@ int lseek(fd_t fd,off_t offset,int whence)
     return _syscall3(SYS_NR_LSEEK,fd,offset,whence);
 }
 
+char *getcwd(char *buf, size_t size)
+{
+    return (char *)_syscall2(SYS_NR_GETCWD, (u32)buf, (u32)size);
+}
+
+int chdir(char *pathname)
+{
+    return _syscall1(SYS_NR_CHDIR, (u32)pathname);
+}
+
+int chroot(char *pathname)
+{
+    return _syscall1(SYS_NR_CHROOT, (u32)pathname);
+}
+
+
+
 fd_t open(char *filename,int flags,int mode)
 {
     return _syscall3(SYS_NR_OPEN,(u32)filename,(u32)flags,(u32)mode);

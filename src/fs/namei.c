@@ -592,7 +592,7 @@ inode_t *inode_open(char *pathname, int flag, int mode)
         goto rollback;
     //没有文件
     if (!*next)
-        goto rollback;
+        return dir;
 
     if ((flag & O_TRUNC) && ((flag & O_ACCMODE) == O_RDONLY))
         flag |= O_RDWR;
@@ -629,7 +629,9 @@ inode_t *inode_open(char *pathname, int flag, int mode)
     inode->buf->dirty = true;
 
 makeup:
-    if (ISDIR(inode->desc->mode) || !permission(inode, flag & O_ACCMODE))
+    if(!permission(inode,flag&O_ACCMODE))
+        goto rollback;
+    if (ISDIR(inode->desc->mode) && ((flag&O_ACCMODE !=O_RDONLY)))
         goto rollback;
 
     inode->atime = time();
@@ -646,6 +648,123 @@ rollback:
     iput(dir);
     iput(inode);
     return NULL;
+}
+
+
+
+char *sys_getcwd(char *buf, size_t size)
+{
+    task_t *task = running_task();
+    strncpy(buf, task->pwd, size);
+    return buf;
+}
+
+// 计算 当前路径 pwd 和新路径 pathname, 存入 pwd
+void abspath(char *pwd, const char *pathname)
+{
+    char *cur = NULL;
+    char *ptr = NULL;
+    if (IS_SEPARATOR(pathname[0]))
+    {
+        cur = pwd + 1;
+        *cur = 0;
+        pathname++;
+    }
+    else
+    {
+        cur = strrsep(pwd) + 1;
+        *cur = 0;
+    }
+
+    while (pathname[0])
+    {
+        ptr = strsep(pathname);
+        if (!ptr)
+        {
+            break;
+        }
+
+        int len = (ptr - pathname) + 1;
+        *ptr = '/';
+        if (!memcmp(pathname, "./", 2))
+        {
+            /* code */
+        }
+        else if (!memcmp(pathname, "../", 3))
+        {
+            if (cur - 1 != pwd)
+            {
+                *(cur - 1) = 0;
+                cur = strrsep(pwd) + 1;
+                *cur = 0;
+            }
+        }
+        else
+        {
+            strncpy(cur, pathname, len + 1);
+            cur += len;
+        }
+        pathname += len;
+    }
+
+    if (!pathname[0])
+        return;
+
+    if (!strcmp(pathname, "."))
+        return;
+
+    if (strcmp(pathname, ".."))
+    {
+        strcpy(cur, pathname);
+        cur += strlen(pathname);
+        *cur = '/';
+        return;
+    }
+    if (cur - 1 != pwd)
+    {
+        *(cur - 1) = 0;
+        cur = strrsep(pwd) + 1;
+        *cur = 0;
+    }
+}
+
+int sys_chdir(char *pathname)
+{
+    task_t *task = running_task();
+    inode_t *inode = namei(pathname);
+    if (!inode)
+        goto rollback;
+    if (!ISDIR(inode->desc->mode) || inode == task->ipwd)
+        goto rollback;
+
+    abspath(task->pwd, pathname);
+
+    iput(task->ipwd);
+    task->ipwd = inode;
+    return 0;
+
+rollback:
+    iput(inode);
+    return EOF;
+}
+
+int sys_chroot(char *pathname)
+{
+    task_t *task = running_task();
+    inode_t *inode = namei(pathname);
+
+    if (!inode)
+        goto rollback;
+    if (!ISDIR(inode->desc->mode) || inode == task->iroot)
+        goto rollback;
+
+    iput(task->iroot);
+    task->iroot = inode;
+    return 0;
+
+rollback:
+    iput(inode);
+    return EOF;
 }
 
 

@@ -2,6 +2,7 @@
 #include<onix/assert.h>
 #include<onix/task.h>
 #include<onix/device.h>
+
 #define FILE_NR 128
 
 file_t file_table[FILE_NR];
@@ -170,4 +171,9 @@ int sys_lseek(fd_t fd, off_t offset, whence_t whence)
         break;
     }
     return file->offset;
+}
+
+int sys_readdir(fd_t fd,dirent_t *dir,u32 count)
+{
+    return sys_read(fd,(char*)dir,sizeof(dirent_t));
 }

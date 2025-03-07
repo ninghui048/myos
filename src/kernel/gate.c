@@ -70,6 +70,12 @@ extern fd_t sys_creat();
 extern void sys_close();
 
 
+extern int sys_chdir();
+extern int sys_chroot();
+extern char *sys_getcwd();
+
+
+
 extern int sys_mkdir();
 extern int sys_rmdir();
 
@@ -117,5 +123,9 @@ void syscall_init()
     syscall_table[SYS_NR_READ] = sys_read;
     syscall_table[SYS_NR_WRITE] = sys_write; 
     syscall_table[SYS_NR_LSEEK] = sys_lseek; 
+
+    syscall_table[SYS_NR_CHDIR] = sys_chdir;
+    syscall_table[SYS_NR_CHROOT] = sys_chroot; 
+    syscall_table[SYS_NR_GETCWD] = sys_getcwd; 
 
 }

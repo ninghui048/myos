@@ -90,6 +90,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/lib/string.o   \
 	$(BUILD)/lib/printf.o   \
 	$(BUILD)/lib/list.o   \
+	$(BUILD)/buildin/osh.o   \
 	$(BUILD)/lib/syscall.o  
 
 	$(shell mkdir -p $(dir $@))

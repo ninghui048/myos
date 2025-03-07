@@ -291,6 +291,7 @@ static task_t *task_create(target_t target,const char * name, u32 priority,u32 u
     frame->eip = (void *)target;
     //又可能缓冲区溢出
     strcpy((char *)task->name,name);
+
     task->stack = (u32 * )stack;
     task->priority = priority;
     task->ticks = task->priority;
@@ -301,10 +302,15 @@ static task_t *task_create(target_t target,const char * name, u32 priority,u32 u
     task->vmap = &kernel_map;
     //公用了一个页表，算是线程
     task->pde = KERNEL_PAGE_DIR;
+    task->brk = KERNEL_MEMORY_SIZE;
     //避免栈写到PCB里，设置一个界限可以比较的值
     //检测栈溢出
-    task->iroot = get_root_inode();
-    task->ipwd = get_root_inode();
+    task->iroot = task->ipwd =get_root_inode();
+    task->iroot->count += 2;
+
+    task->pwd = (void*)alloc_kpage(1);
+    strcpy(task->pwd,"/");
+
     task->umask= 0022;//对应0755
     task->magic = ONIX_MAGIC;
     return task;
@@ -426,22 +432,22 @@ pid_t task_fork()
     child->pde = (u32)copy_pde();
 
     // 拷贝 pwd
-    // child->pwd = (char *)alloc_kpage(1);
-    // strncpy(child->pwd, task->pwd, PAGE_SIZE);
+    child->pwd = (char *)alloc_kpage(1);
+    strncpy(child->pwd, task->pwd, PAGE_SIZE);
 
     // 工作目录引用加一
-    // task->ipwd->count++;
-    // task->iroot->count++;
+    task->ipwd->count++;
+    task->iroot->count++;
     // if (task->iexec)
     //     task->iexec->count++;
 
     // 文件引用加一
-    // for (size_t i = 0; i < TASK_FILE_NR; i++)
-    // {
-    //     file_t *file = child->files[i];
-    //     if (file)
-    //         file->count++;
-    // }
+    for (size_t i = 0; i < TASK_FILE_NR; i++)
+    {
+        file_t *file = child->files[i];
+        if (file)
+            file->count++;
+    }
 
     // 构造 child 内核栈
     task_build_stack(child); // ROP
@@ -465,6 +471,18 @@ void task_exit(int status)
 
     kfree(task->vmap);
 
+
+    free_kpage((u32)task->pwd,1);
+    iput(task->ipwd);
+    iput(task->iroot);
+
+    for (size_t i = 0; i < TASK_FILE_NR; i++)
+    {
+        file_t *file = task->files[i];
+        if(file)
+            close(i);
+    }
+    
     //将子进程赋值为自己的父进程
     for(size_t i=2;i<NR_TASKS;++i)
     {
