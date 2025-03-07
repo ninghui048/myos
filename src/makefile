@@ -77,6 +77,7 @@ $(BUILD)/kernel.bin: \
 	$(BUILD)/kernel/keyboard.o    \
 	$(BUILD)/kernel/arena.o    \
 	$(BUILD)/kernel/ide.o    \
+	$(BUILD)/kernel/system.o    \
 	$(BUILD)/fs/super.o    \
 	$(BUILD)/fs/bmap.o    \
 	$(BUILD)/fs/inode.o    \

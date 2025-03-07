@@ -121,17 +121,6 @@ static void mount_root()
     root->iroot = iget(device->dev,1);//获得根目录inode
     root->imount = iget(device->dev,1);//根目录挂载inode
     
-    idx_t idx = 0;
-    inode_t * inode = iget(device->dev,1);
-
-    //直接快
-    idx = bmap(inode,3,true);
-    //一级间接块
-    idx = bmap(inode,7+7,true);
-    //二级间接
-    idx = bmap(inode,7+512*3+510,true);
-
-    iput(inode);
 }
 
 

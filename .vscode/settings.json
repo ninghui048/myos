@@ -28,6 +28,7 @@
         "debug.h": "c",
         "string.h": "c",
         "bitmap.h": "c",
-        "fs.h": "c"
+        "fs.h": "c",
+        "unistd_32.h": "c"
     }
 }

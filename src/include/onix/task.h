@@ -6,7 +6,7 @@
 //内核态
 #define KERNEL_USER 0
 //用户态
-#define NORMAL_USER 1
+#define NORMAL_USER 1000
 //任务名字长度
 #define TASK_NAME_LEN 16
 
@@ -34,6 +34,7 @@ typedef struct task_t
     u32 jiffies;             //上次执行时全局时间片
     char name[TASK_NAME_LEN]; //任务名
     u32 uid;                 //用户id
+    u32 gid;                 //用户组id
     pid_t pid;               //任务ID
     pid_t ppid;              //父任务ID
     u32 pde;                 //页目录物理地址
@@ -43,6 +44,7 @@ typedef struct task_t
     pid_t waitpid;           // 进程等待的 pid
     struct inode_t *ipwd;    //进程当前目录inode program work directory
     struct inode_t *iroot;   //进程根目录inode
+    u16 umask;               //进程用户权限
     u32 magic;               //内核魔术，用于检测栈溢出
 }task_t;
 

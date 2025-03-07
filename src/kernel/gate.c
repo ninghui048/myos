@@ -61,13 +61,14 @@ int32 sys_write(fd_t fd,char *buf,u32 len)
 
 
 extern time_t sys_time();
-
+extern mode_t sys_umask();
 void syscall_init()
 {
     for (size_t i = 0; i < SYSCALL_SIZE; ++i)
     {
         syscall_table[i] = sys_default;
     }
+    //注册中断向量处理函数
     syscall_table[SYS_NR_TEST] = sys_test;
     syscall_table[SYS_NR_EXIT] = task_exit;
     syscall_table[SYS_NR_FORK] = task_fork;
@@ -84,5 +85,7 @@ void syscall_init()
     syscall_table[SYS_NR_WRITE] = sys_write;
     
     syscall_table[SYS_NR_TIME] = sys_time;
+
+    syscall_table[SYS_NR_UMASK] = sys_umask;
     
 }
