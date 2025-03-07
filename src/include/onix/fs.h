@@ -24,6 +24,11 @@
 #define INDIRECT2_BLOCK (INDIRECT1_BLOCK * INDIRECT1_BLOCK)            // 二级间接块数量
 #define TOTAL_BLOCK (DIRECT_BLOCK + INDIRECT1_BLOCK + INDIRECT2_BLOCK) // 全部块数量
 
+#define SEPARATOR1 '/'                                       // 目录分隔符 1
+#define SEPARATOR2 '\\'                                      // 目录分隔符 2
+#define IS_SEPARATOR(c) (c == SEPARATOR1 || c == SEPARATOR2) // 字符是否为目录分隔符
+
+
 
 // inode描述符
 typedef struct inode_desc_t
@@ -111,9 +116,6 @@ void iput(inode_t *inode);          // 释放 inode
 
 // #define MAXNAMELEN 64
 
-// #define SEPARATOR1 '/'                                       // 目录分隔符 1
-// #define SEPARATOR2 '\\'                                      // 目录分隔符 2
-// #define IS_SEPARATOR(c) (c == SEPARATOR1 || c == SEPARATOR2) // 字符是否位目录分隔符
 
 // enum file_flag
 // {

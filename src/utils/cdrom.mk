@@ -17,14 +17,14 @@ bochsb:$(BUILD)/kernel.iso
 	bochs -q -f ../bochs/bochsrc.grub -unlock
 
 
-QEMU+= -drive file=$(BUILD)/kernel.iso,media=cdrom #光盘镜像
+QEMU_CDROM:= -drive file=$(BUILD)/kernel.iso,media=cdrom #光盘镜像
 
-QEMU_CDROM:=-boot d
+QEMU_CDROM_BOOT:=-boot d
 	
 
 .PHONY:qemub
 qemub:$(BUILD)/kernel.iso $(IMAGES)
-	$(QEMU) $(QEMU_CDROM) \
+	$(QEMU) $(QEMU_CDROM) $(QEMU_CDROM_BOOT)\
 	$(QEMU_DEBUG)
 
 .PHONY:cdrom
