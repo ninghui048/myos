@@ -29,24 +29,24 @@ void idle_thread()
 }
 
 
+extern void osh_main();
 
 static void user_init_thread()
 {
-    char buf[256];
-    
-    chroot("/d1");
-    chdir("/d2");
-    getcwd(buf,sizeof(buf));
-    printf("current work directory: %s\n",buf);
+   
     while (true)
     {
-        char ch;
-        read(stdin,&ch,1);
-        write(stdout,&ch,1);
-        sleep(100);
-        // printk("task is in user mode %d\n",counter++);
+        u32 status;
+        pid_t pid = fork();
+        if(pid)
+        {
+            pid_t child = waitpid(pid,&status);
+            printf("wait pid %d status %d %d\n",child,status,time());
+        }
+        else{
+            osh_main();
+        }
     }
-    
 }
 
 extern u32 keyboard_read(char *buf,u32 count);
@@ -60,12 +60,9 @@ void init_thread()
 void test_thread()
 {
     set_interrupt_state(true);
-
     // test();
-
     while (true)
     {
-        test();
         sleep(10);
     }
     

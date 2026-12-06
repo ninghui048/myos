@@ -115,6 +115,7 @@ typedef struct file_t
     int mode;       // 文件模式
 } file_t;
 
+//和真实结构有区别
 typedef dentry_t dirent_t;
 
 typedef enum whence_t

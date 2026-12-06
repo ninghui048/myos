@@ -34,17 +34,7 @@ static void sys_default()
 static u32 sys_test()
 {
     
-    // char ch;
-    // device_t * device;
-
-    // device = device_find(DEV_KEYBOARD,0);
-    // assert(device);
-    // device_read(device->dev,&ch,1,0,0);
-
-    // device = device_find(DEV_CONSOLE,0);
-    // assert(device);
-    // device_write(device->dev,&ch,1,0,0);
-   
+    LOGK("sys_test called!!!");
     return 255;
 }
 
@@ -52,6 +42,7 @@ extern int sys_read();
 extern int sys_write();
 extern int sys_lseek();
 
+extern int sys_readdir();
 
 // extern int32 console_write();
 // int32 sys_write(fd_t fd,char *buf,u32 len)
@@ -85,6 +76,9 @@ extern int sys_unlink();
 
 extern time_t sys_time();
 extern mode_t sys_umask();
+
+extern void console_clear();
+
 void syscall_init()
 {
     for (size_t i = 0; i < SYSCALL_SIZE; ++i)
@@ -128,4 +122,8 @@ void syscall_init()
     syscall_table[SYS_NR_CHROOT] = sys_chroot; 
     syscall_table[SYS_NR_GETCWD] = sys_getcwd; 
 
+    syscall_table[SYS_NR_READDIR] = sys_readdir;
+
+
+    syscall_table[SYS_NR_CLEAR] = console_clear;
 }

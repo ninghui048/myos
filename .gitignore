@@ -9,6 +9,7 @@
 *.bin
 *.log
 
+.screenshots
 build
 bochs/src
 bochs/pkg

@@ -590,7 +590,8 @@ inode_t *inode_open(char *pathname, int flag, int mode)
     dir = named(pathname, &next);
     if (!dir)
         goto rollback;
-    //没有文件
+    
+        //没有文件
     if (!*next)
         return dir;
 
@@ -629,9 +630,10 @@ inode_t *inode_open(char *pathname, int flag, int mode)
     inode->buf->dirty = true;
 
 makeup:
+
     if(!permission(inode,flag&O_ACCMODE))
         goto rollback;
-    if (ISDIR(inode->desc->mode) && ((flag&O_ACCMODE !=O_RDONLY)))
+    if (ISDIR(inode->desc->mode) && ((flag & O_ACCMODE !=O_RDONLY)))
         goto rollback;
 
     inode->atime = time();
